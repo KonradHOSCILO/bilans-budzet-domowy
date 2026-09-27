@@ -4,7 +4,7 @@ Projekt aplikacji webowej przygotowywanej jako część praktyczna pracy inżyni
 
 ## Stan projektu
 
-Etap specyfikacji. Temat i proponowany zakres wynikają z rozmowy dotyczącej części pisemnej. Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), skrócone ustalenia w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), a sposób publikacji w [planie wdrożenia](docs/DEPLOYMENT.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) opisuje wykonane zmiany, ich cel i sposób sprawdzenia. Analiza open banking pozostaje w dokumentacji jako uzasadnienie odrzuconego wariantu.
+Etap specyfikacji i konfiguracji środowiska. Temat i proponowany zakres wynikają z rozmowy dotyczącej części pisemnej. Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), skrócone ustalenia w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia. Analiza open banking pozostaje w dokumentacji jako uzasadnienie odrzuconego wariantu.
 
 ## Dokumentacja projektu
 

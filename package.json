@@ -1,0 +1,21 @@
+{
+  "name": "budzet-domowy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aplikacja webowa do zarządzania budżetem domowym.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "db:format": "prisma format --schema apps/api/prisma/schema.prisma",
+    "db:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
+    "firebase:projects": "firebase projects:list"
+  },
+  "devDependencies": {
+    "dotenv": "^17.2.2",
+    "prisma": "^6.12.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.12.0"
+  }
+}

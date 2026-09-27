@@ -1,0 +1,26 @@
+# Dependencies and builds
+node_modules/
+dist/
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+*service-account*.json
+firebase-debug.log
+firebase-debug.*.log
+
+# Imported financial files
+uploads/
+tmp-imports/
+*.bank.csv
+*.bank.html
+*.bank.pdf
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

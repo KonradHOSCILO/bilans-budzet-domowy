@@ -81,8 +81,13 @@ Na 2026-09-27:
 
 - konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
 - aktywny projekt to `budzetdomowy-509911`;
+- do projektu dodano Firebase na bezpłatnym planie Spark;
+- zarejestrowano aplikację webową `Budzetdomowy Web`;
+- włączono Firebase Authentication oraz logowanie bezhasłowym linkiem e-mail;
+- konfiguracja Google Sign-In czeka na wybór publicznego adresu wsparcia;
 - rozliczenia są wyłączone;
 - nie utworzono Cloud Run ani Cloud SQL;
+- aplikacja nie została jeszcze opublikowana w Firebase Hosting;
 - nie zapisano sekretów w repozytorium.
 
 ## Warunek ukończenia wdrożenia

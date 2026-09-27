@@ -47,3 +47,41 @@ Polecenia `gcloud auth list`, `gcloud config list` oraz `gcloud billing projects
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Wybierz Google Cloud i dodaj dziennik prac`.
+
+## 2026-09-27 — Firebase, npm i projekt bazy
+
+### Zmiany
+
+- potwierdzono działanie npm 10.0.0 i zainstalowano Firebase CLI 15.31.0;
+- zalogowano Firebase CLI przez jednorazowy kod Google;
+- zaakceptowano warunki Firebase i dodano Firebase do projektu `budzetdomowy-509911`;
+- pozostawiono plan Spark oraz wyłączono Google Analytics i dołączenie do Google Developer Program;
+- zarejestrowano aplikację `Budzetdomowy Web` i zapisano lokalną konfigurację SDK w ignorowanym `.env.local`;
+- włączono Firebase Authentication i logowanie jednorazowym linkiem e-mail;
+- przygotowano projekt logowania z sesyjnymi cookies, CSRF i izolacją użytkowników;
+- zaprojektowano schemat PostgreSQL i zapisano go jako schemat Prisma;
+- dodano root projektu npm, `package-lock.json`, `.env.example`, `.firebaserc` i konfigurację Firebase Hosting;
+- przypięto Prisma CLI oraz klienta do wersji 6.12.0.
+
+### Powód
+
+Firebase zapewnia zarządzaną tożsamość i bezhasłowe logowanie. PostgreSQL odpowiada relacyjnemu charakterowi transakcji, kategorii i budżetów. Schemat przed implementacją API ogranicza późniejsze migracje wynikające z przypadkowego modelowania danych.
+
+Prisma 7.10.0 i 6.19.3 zawierały zależność zgłoszoną przez `npm audit` jako podatność wysokiego poziomu. Wersja 6.12.0 usuwa zgłoszenie, a potrzebne funkcje modelowania i migracji pozostają dostępne.
+
+### Sprawdzenie
+
+- `firebase apps:list --project budzetdomowy-509911` potwierdziło bezpośredni dostęp do projektu;
+- konsola Firebase pokazuje plan Spark i aktywną aplikację webową;
+- `npm run db:format` poprawnie sformatowało schemat;
+- `npm run db:validate` potwierdziło poprawność schematu;
+- `npm audit` zakończyło się wynikiem `0 vulnerabilities`;
+- `.env.local` jest ignorowany przez Git.
+
+### Stan otwarty
+
+Google Sign-In wymaga wskazania publicznego adresu wsparcia. Cloud SQL i Cloud Run pozostają nieutworzone, ponieważ rozliczenia są wyłączone.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Skonfiguruj Firebase i zaprojektuj bazę`.

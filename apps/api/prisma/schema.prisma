@@ -1,0 +1,272 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  BANK
+  CASH
+  SAVINGS
+}
+
+enum ImportFormat {
+  CSV
+  HTML
+  PDF
+  GENERIC_CSV
+}
+
+enum ImportStatus {
+  PARSING
+  REVIEW
+  COMMITTED
+  CANCELLED
+  FAILED
+}
+
+enum ImportRowStatus {
+  READY
+  DUPLICATE
+  SKIPPED
+  INVALID
+  IMPORTED
+}
+
+enum TransactionSource {
+  IMPORT
+  MANUAL
+  DEMO
+}
+
+enum CategoryRuleField {
+  DESCRIPTION
+  COUNTERPARTY
+}
+
+enum CategoryMatchType {
+  EXACT
+  CONTAINS
+  STARTS_WITH
+}
+
+enum SavingGoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  firebaseUid String   @unique @map("firebase_uid") @db.VarChar(128)
+  email       String   @unique @db.VarChar(320)
+  displayName String?  @map("display_name") @db.VarChar(120)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  accounts      Account[]
+  categories    Category[]
+  categoryRules CategoryRule[]
+  budgetMonths  BudgetMonth[]
+  savingGoals   SavingGoal[]
+
+  @@map("users")
+}
+
+model Account {
+  id             String      @id @default(uuid()) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  name           String      @db.VarChar(100)
+  type           AccountType
+  institution    String?     @db.VarChar(100)
+  maskedNumber   String?     @map("masked_number") @db.VarChar(40)
+  currency       String      @default("PLN") @db.Char(3)
+  openingBalance Decimal     @default(0) @map("opening_balance") @db.Decimal(19, 4)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+  archivedAt     DateTime?   @map("archived_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imports      ImportJob[]
+  transactions Transaction[]
+
+  @@index([userId, archivedAt])
+  @@map("accounts")
+}
+
+model ImportJob {
+  id               String       @id @default(uuid()) @db.Uuid
+  accountId        String       @map("account_id") @db.Uuid
+  fileHash         String       @map("file_hash") @db.Char(64)
+  originalFileName String       @map("original_file_name") @db.VarChar(255)
+  format           ImportFormat
+  sourceBank       String?      @map("source_bank") @db.VarChar(50)
+  parserVersion    String       @map("parser_version") @db.VarChar(30)
+  status           ImportStatus @default(PARSING)
+  totalRows        Int          @default(0) @map("total_rows")
+  importedRows     Int          @default(0) @map("imported_rows")
+  duplicateRows    Int          @default(0) @map("duplicate_rows")
+  skippedRows      Int          @default(0) @map("skipped_rows")
+  invalidRows      Int          @default(0) @map("invalid_rows")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  completedAt      DateTime?    @map("completed_at")
+
+  account Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rows    ImportRow[]
+
+  @@unique([accountId, fileHash])
+  @@index([accountId, createdAt])
+  @@map("import_jobs")
+}
+
+model ImportRow {
+  id           String          @id @default(uuid()) @db.Uuid
+  importJobId  String          @map("import_job_id") @db.Uuid
+  rowNumber    Int             @map("row_number")
+  status       ImportRowStatus @default(READY)
+  rawData      Json?           @map("raw_data")
+  fingerprint  String?         @db.Char(64)
+  errorCode    String?         @map("error_code") @db.VarChar(60)
+  errorMessage String?         @map("error_message") @db.VarChar(500)
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  importJob   ImportJob    @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+  transaction Transaction?
+
+  @@unique([importJobId, rowNumber])
+  @@index([importJobId, status])
+  @@map("import_rows")
+}
+
+model Category {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  name       String    @db.VarChar(80)
+  color      String    @db.VarChar(7)
+  icon       String?   @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  archivedAt DateTime? @map("archived_at")
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent       Category?      @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[]     @relation("CategoryTree")
+  transactions Transaction[]
+  rules        CategoryRule[]
+  budgetLimits BudgetLimit[]
+
+  @@unique([userId, name])
+  @@index([userId, archivedAt])
+  @@map("categories")
+}
+
+model CategoryRule {
+  id         String            @id @default(uuid()) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  categoryId String            @map("category_id") @db.Uuid
+  field      CategoryRuleField
+  matchType  CategoryMatchType @map("match_type")
+  pattern    String            @db.VarChar(200)
+  priority   Int               @default(100)
+  active     Boolean           @default(true)
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, active, priority])
+  @@map("category_rules")
+}
+
+model Transaction {
+  id                    String            @id @default(uuid()) @db.Uuid
+  accountId             String            @map("account_id") @db.Uuid
+  importRowId           String?           @unique @map("import_row_id") @db.Uuid
+  categoryId            String?           @map("category_id") @db.Uuid
+  source                TransactionSource
+  transactionDate       DateTime          @map("transaction_date") @db.Date
+  bookingDate           DateTime?         @map("booking_date") @db.Date
+  amount                Decimal           @db.Decimal(19, 4)
+  currency              String            @default("PLN") @db.Char(3)
+  originalDescription   String            @map("original_description") @db.Text
+  normalizedDescription String            @map("normalized_description") @db.Text
+  counterparty          String?           @db.VarChar(255)
+  bankTransactionId     String?           @map("bank_transaction_id") @db.VarChar(150)
+  fingerprint           String            @db.Char(64)
+  note                  String?           @db.VarChar(1000)
+  categoryEdited        Boolean           @default(false) @map("category_edited")
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  importRow ImportRow? @relation(fields: [importRowId], references: [id], onDelete: SetNull)
+  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@unique([accountId, fingerprint])
+  @@index([accountId, transactionDate])
+  @@index([categoryId, transactionDate])
+  @@map("transactions")
+}
+
+model BudgetMonth {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  month     DateTime @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  limits BudgetLimit[]
+
+  @@unique([userId, month])
+  @@map("budget_months")
+}
+
+model BudgetLimit {
+  id            String  @id @default(uuid()) @db.Uuid
+  budgetMonthId String  @map("budget_month_id") @db.Uuid
+  categoryId    String  @map("category_id") @db.Uuid
+  plannedAmount Decimal @map("planned_amount") @db.Decimal(19, 4)
+
+  budgetMonth BudgetMonth @relation(fields: [budgetMonthId], references: [id], onDelete: Cascade)
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([budgetMonthId, categoryId])
+  @@map("budget_limits")
+}
+
+model SavingGoal {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @map("user_id") @db.Uuid
+  name         String           @db.VarChar(120)
+  targetAmount Decimal          @map("target_amount") @db.Decimal(19, 4)
+  currency     String           @default("PLN") @db.Char(3)
+  targetDate   DateTime?        @map("target_date") @db.Date
+  status       SavingGoalStatus @default(ACTIVE)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions SavingGoalContribution[]
+
+  @@index([userId, status])
+  @@map("saving_goals")
+}
+
+model SavingGoalContribution {
+  id           String   @id @default(uuid()) @db.Uuid
+  savingGoalId String   @map("saving_goal_id") @db.Uuid
+  amount       Decimal  @db.Decimal(19, 4)
+  occurredOn   DateTime @map("occurred_on") @db.Date
+  note         String?  @db.VarChar(500)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  savingGoal SavingGoal @relation(fields: [savingGoalId], references: [id], onDelete: Cascade)
+
+  @@index([savingGoalId, occurredOn])
+  @@map("saving_goal_contributions")
+}
