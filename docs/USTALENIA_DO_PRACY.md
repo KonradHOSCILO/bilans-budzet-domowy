@@ -17,7 +17,8 @@ Celem projektu jest wykonanie aplikacji webowej, która zastępuje arkusz kalkul
 - baza danych: PostgreSQL i Prisma ORM;
 - wykresy: Recharts;
 - testy: Jest/Vitest oraz Playwright dla głównego scenariusza;
-- uruchamianie: Docker Compose dla bazy danych, aplikacja uruchamiana poleceniami npm.
+- uruchamianie lokalne: Docker Compose dla PostgreSQL i aplikacja uruchamiana poleceniami npm;
+- publikacja: Firebase Hosting, Firebase Authentication, Google Cloud Run i Cloud SQL for PostgreSQL.
 
 Cały stos korzysta z TypeScriptu, co zmniejsza liczbę technologii potrzebnych do implementacji i ułatwia utrzymanie zgodności kontraktów między interfejsem a API. Podział na frontend, backend i relacyjną bazę danych daje materiał do opisania architektury, interfejsu REST i modelu danych.
 

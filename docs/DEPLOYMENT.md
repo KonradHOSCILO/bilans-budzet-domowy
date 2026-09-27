@@ -2,80 +2,89 @@
 
 Aktualizacja: 2026-09-27.
 
-## Wybrany wariant
+## Wybrane środowisko
 
-Aplikację wdrażamy na własnym serwerze z systemem Linux. Całość działa w kontenerach Docker Compose:
+Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Poszczególne usługi mają jasno rozdzielone zadania:
 
-1. `web` — frontend React/Vite zbudowany do plików statycznych;
-2. `api` — backend NestJS;
-3. `postgres` — baza PostgreSQL z trwałym wolumenem;
-4. `caddy` — reverse proxy i serwowanie frontendu, jeśli nie użyjemy tunelu Cloudflare.
+1. **Firebase Hosting** — statyczny frontend React/Vite, domena i certyfikat HTTPS;
+2. **Firebase Authentication** — rejestracja i logowanie e-mailem oraz kontem Google;
+3. **Cloud Run** — kontener z API NestJS i parserami CSV, HTML oraz PDF;
+4. **Cloud SQL for PostgreSQL** — relacyjne dane użytkowników, rachunków, transakcji, kategorii, budżetów i importów;
+5. **Secret Manager** — sekrety backendu i dane połączenia z bazą;
+6. **Artifact Registry** — obrazy kontenera backendu;
+7. **Cloud Logging** — logi techniczne bez treści transakcji i danych uwierzytelniających.
 
-Cloudflare obsługuje domenę, DNS i ochronę ruchu. Gdy serwer nie ma publicznego adresu IP albo stoi w sieci domowej, użyjemy Cloudflare Tunnel. Kod, historia zmian i instrukcje znajdują się na GitHubie. Po ustabilizowaniu aplikacji można dodać GitHub Actions do automatycznego wdrażania przez SSH.
+Kod oraz historia zmian znajdują się na GitHubie. Początkowo wdrożenia będą wykonywane ręcznie, aby każdy krok był widoczny i łatwy do odtworzenia. Po ustabilizowaniu projektu dodamy GitHub Actions.
 
-## Dwa sposoby wystawienia serwera
+## Przepływ żądania
 
-### Serwer z publicznym adresem IP
+1. Użytkownik otwiera aplikację z Firebase Hosting.
+2. Firebase Authentication wydaje token po poprawnym logowaniu.
+3. Frontend przesyła token w żądaniu do API.
+4. NestJS uruchomiony w Cloud Run weryfikuje token przez Firebase Admin SDK.
+5. Backend wykonuje operacje na PostgreSQL przez Prisma.
+6. Importowany plik jest przetwarzany tymczasowo i usuwany po zakończeniu operacji.
 
-- rekord domeny w Cloudflare wskazuje publiczny adres serwera;
-- na routerze lub zaporze otwarte są porty 80 i 443;
-- Caddy wystawia HTTPS i przekazuje `/api` do backendu;
-- PostgreSQL pozostaje dostępny wyłącznie w wewnętrznej sieci Dockera.
+Frontend nie otrzymuje danych dostępowych do Cloud SQL. Wszystkie operacje finansowe przechodzą przez API, które sprawdza właściciela zasobu.
 
-### Serwer bez publicznego adresu IP
+## Dlaczego PostgreSQL
 
-- `cloudflared` tworzy wychodzący tunel z serwera do Cloudflare;
-- nie trzeba przekierowywać portów na routerze;
-- domena wskazuje tunel;
-- serwer musi być uruchomiony w trakcie prezentacji i testów.
+Model zawiera relacje między użytkownikami, rachunkami, importami, transakcjami, kategoriami i budżetami. PostgreSQL zapewnia transakcje bazodanowe, ograniczenia unikalności potrzebne do deduplikacji oraz wygodne agregacje do raportów miesięcznych.
 
-Ostateczny wariant wybierzemy po sprawdzeniu systemu, dostępu SSH, Dockera i rodzaju łącza na posiadanym serwerze.
+Firestore pozostaje rozważoną alternatywą bez stałego kosztu instancji. Został odrzucony, ponieważ raportowanie i pilnowanie unikalności transakcji wymagałoby dodatkowej denormalizacji.
 
-## Dlaczego nie GitHub Pages
+## Koszty i zabezpieczenia
 
-GitHub Pages publikuje statyczne pliki. Może obsłużyć sam frontend, ale nie uruchomi NestJS ani PostgreSQL. Rozdzielenie frontendu na GitHub Pages i API na innym serwerze nie daje korzyści w tym projekcie, a komplikuje konfigurację domeny, CORS i wdrażania.
+Firebase Authentication i Hosting mają bezpłatne limity wystarczające dla wersji demonstracyjnej. Cloud Run w trybie rozliczania żądań może skalować się do zera. Stałym kosztem po zakończeniu okresu próbnego może być najmniejsza instancja Cloud SQL.
 
-Źródło: [GitHub Pages — dokumentacja](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+Przed włączeniem rozliczeń wykonujemy następujące czynności:
 
-## Pozostałe rozważone warianty
+- ustawienie budżetu i alertów kosztowych;
+- `min-instances=0` oraz `max-instances=1` dla Cloud Run;
+- wybór najmniejszej instancji Cloud SQL bez wysokiej dostępności;
+- jedna wspólna lokalizacja europejska dla Cloud Run i Cloud SQL;
+- okresowe wyłączanie bazy, jeśli aplikacja nie jest prezentowana;
+- kontrola kosztów po każdym wdrożeniu.
 
-### Cloudflare Workers, Pages i D1
+Alert budżetowy informuje o przekroczeniu progu, ale sam nie zatrzymuje usług. Dlatego limity zasobów i ręczna kontrola pozostają obowiązkowe.
 
-Cloudflare ma bezpłatne limity i może hostować całą aplikację, lecz wymagałby zmiany przyjętej architektury. Backend musiałby być dostosowany do środowiska Workers, a PostgreSQL zastąpiony D1 opartym na SQLite. Przetwarzanie przesyłanych plików PDF jest również prostsze w zwykłym kontenerze.
+Źródła: [Firebase Authentication](https://firebase.google.com/docs/auth/), [Firebase Hosting](https://firebase.google.com/docs/hosting/), [Cloud Run — cennik](https://cloud.google.com/run/pricing), [Cloud SQL — cennik](https://cloud.google.com/sql/pricing).
 
-Źródła: [Cloudflare Pages](https://developers.cloudflare.com/pages/) i [Cloudflare D1](https://developers.cloudflare.com/d1/).
+## Domena
 
-### Google Cloud Run
+Podczas budowy używamy adresu przydzielonego przez Firebase. Własną domenę podłączymy po ustabilizowaniu aplikacji. Firebase Hosting automatycznie wystawia i odnawia certyfikat SSL.
 
-Cloud Run uruchomi kontener backendu i ma bezpłatny limit użycia. Baza danych, rejestr obrazów, budowanie i sieć są jednak rozliczane oraz konfigurowane osobno. Dla aplikacji pokazywanej głównie na obronie oznacza to więcej elementów infrastruktury bez istotnej korzyści.
+Docelowo:
 
-Źródło: [Google Cloud Run — cennik](https://cloud.google.com/run/pricing).
+- `https://<domena>/` — frontend;
+- żądania `/api/*` — przekierowane do Cloud Run;
+- Cloud SQL — bez publicznego dostępu dla użytkowników aplikacji.
 
-### VPS w OVHcloud
+## Środowisko lokalne
 
-To wariant zapasowy, gdy własny serwer okaże się niestabilny. Najmniejszy VPS wystarcza do uruchomienia frontendu, API i PostgreSQL dla kilku użytkowników demonstracyjnych. We wrześniu 2026 podstawowy wariant jest oferowany za około 20 zł brutto miesięcznie; cenę trzeba sprawdzić ponownie przed zakupem.
+Lokalnie używamy:
 
-Źródło: [OVHcloud VPS](https://www.ovhcloud.com/pl/vps/).
+- aplikacji React i NestJS uruchamianych poleceniami npm;
+- PostgreSQL w Docker Compose;
+- Firebase Authentication Emulator albo kontrolowanego projektu deweloperskiego;
+- syntetycznych plików bankowych.
 
-## Domena i adresy
+Plik `.env.example` zawiera wyłącznie nazwy zmiennych. Sekrety, pliki kont usługowych i dane prawdziwych wyciągów nie trafiają do GitHuba.
 
-Najprostszy układ korzysta z jednej domeny:
+## Kopie danych
 
-- `https://budzet.example.pl/` — frontend;
-- `https://budzet.example.pl/api/` — backend;
-- PostgreSQL — bez publicznego adresu.
+Migracje Prisma i dane demonstracyjne są przechowywane w repozytorium. Przed wersją prezentacyjną wykonujemy logiczny zrzut PostgreSQL oraz próbę odtworzenia. Dzięki temu aplikację można uruchomić lokalnie, gdyby usługa chmurowa była niedostępna.
 
-Jedna domena upraszcza sesje i eliminuje większość problemów CORS. Tania domena promocyjna jest wystarczająca, ale przed zakupem trzeba sprawdzić cenę odnowienia na kolejny rok.
+## Stan konfiguracji
 
-## Środowiska
+Na 2026-09-27:
 
-- `local` — Docker Compose, lokalny PostgreSQL i syntetyczne dane;
-- `production-demo` — stabilna wersja na serwerze, dostępna przez domenę HTTPS.
-
-Sekrety znajdują się w pliku `.env` wyłącznie na serwerze. Repozytorium zawiera `.env.example` z nazwami wymaganych zmiennych. Wolumen PostgreSQL jest objęty kopią, a przed obroną wykonujemy i odtwarzamy testowy `pg_dump`.
-
-Importowane pliki są przechowywane tylko podczas przetwarzania i następnie usuwane. W bazie pozostają znormalizowane transakcje oraz techniczne informacje o imporcie.
+- konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
+- aktywny projekt to `budzetdomowy-509911`;
+- rozliczenia są wyłączone;
+- nie utworzono Cloud Run ani Cloud SQL;
+- nie zapisano sekretów w repozytorium.
 
 ## Warunek ukończenia wdrożenia
 
-Nowy użytkownik może wejść na adres HTTPS, utworzyć konto, zaimportować plik bankowy, zatwierdzić transakcje i przejść cały scenariusz zarządzania budżetem. README zawiera instrukcję uruchomienia lokalnego, a na wypadek awarii hostingu dostępna jest sprawdzona wersja lokalna.
+Nowy użytkownik może wejść na publiczny adres HTTPS, zarejestrować konto, zaimportować plik bankowy, zatwierdzić transakcje i przejść cały scenariusz budżetowy. README zawiera też sprawdzoną instrukcję uruchomienia lokalnego.

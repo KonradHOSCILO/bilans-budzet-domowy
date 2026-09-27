@@ -117,6 +117,6 @@ Test plików bankowych jest pierwszy, ponieważ od niego zależy model importu. 
 1. Dokładna data oddania aplikacji i ewentualne wymagania promotora dotyczące technologii, testów lub wdrożenia.
 2. Ostateczne zatwierdzenie stosu React, TypeScript, NestJS, PostgreSQL i Prisma.
 3. Które dokładne formaty mBanku i PKO BP będą obowiązkowo obsługiwane; potwierdzimy je na rzeczywistych, zanonimizowanych próbkach.
-4. Preferowane wdrożenie to własny serwer z Docker Compose i domeną zarządzaną przez Cloudflare. OVH VPS jest wariantem zapasowym.
+4. Wdrożenie wykorzystuje Firebase Hosting, Firebase Authentication, Cloud Run i Cloud SQL for PostgreSQL w projekcie Google Cloud `budzetdomowy-509911`.
 
 Po tych odpowiedziach zamienić propozycję w zatwierdzony zakres, przygotować model danych i makiety, a następnie rozpocząć implementację. Autor części pisemnej otrzyma opis zakresu na początku oraz kompletną aplikację z dokumentacją techniczną po zakończeniu; nie są wymagane pośrednie checkpointy.
