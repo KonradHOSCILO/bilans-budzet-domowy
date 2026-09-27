@@ -7,12 +7,14 @@ Aktualizacja: 2026-09-27.
 Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Poszczególne usługi mają jasno rozdzielone zadania:
 
 1. **Firebase Hosting** — statyczny frontend React/Vite, domena i certyfikat HTTPS;
-2. **Firebase Authentication** — rejestracja i logowanie e-mailem oraz kontem Google;
+2. **Firebase Authentication** — konta e-mail/hasło, Google Sign-In i podpisywanie sesji;
 3. **Cloud Run** — kontener z API NestJS i parserami CSV, HTML oraz PDF;
 4. **Cloud SQL for PostgreSQL** — relacyjne dane użytkowników, rachunków, transakcji, kategorii, budżetów i importów;
 5. **Secret Manager** — sekrety backendu i dane połączenia z bazą;
 6. **Artifact Registry** — obrazy kontenera backendu;
 7. **Cloud Logging** — logi techniczne bez treści transakcji i danych uwierzytelniających.
+
+Kody potwierdzające rejestrację wysyła zewnętrzna usługa pocztowa. Planowany dostawca to Resend, a jego klucz API trafi do Secret Manager.
 
 Kod oraz historia zmian znajdują się na GitHubie. Początkowo wdrożenia będą wykonywane ręcznie, aby każdy krok był widoczny i łatwy do odtworzenia. Po ustabilizowaniu projektu dodamy GitHub Actions.
 
@@ -83,7 +85,9 @@ Na 2026-09-27:
 - aktywny projekt to `budzetdomowy-509911`;
 - do projektu dodano Firebase na bezpłatnym planie Spark;
 - zarejestrowano aplikację webową `Budzetdomowy Web`;
-- włączono Firebase Authentication oraz logowanie bezhasłowym linkiem e-mail;
+- włączono Firebase Authentication oraz metodę e-mail/hasło;
+- wyłączono logowanie bezhasłowym linkiem e-mail po doprecyzowaniu wymagań;
+- zaprojektowano potwierdzanie rejestracji sześciocyfrowym kodem wysyłanym przez backend;
 - konfiguracja Google Sign-In czeka na wybór publicznego adresu wsparcia;
 - rozliczenia są wyłączone;
 - nie utworzono Cloud Run ani Cloud SQL;

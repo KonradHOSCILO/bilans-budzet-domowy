@@ -6,13 +6,17 @@ Aktualizacja: 2026-09-27.
 
 Baza aplikacji działa w PostgreSQL. Lokalnie będzie uruchamiana w kontenerze, a wersja demonstracyjna użyje Cloud SQL for PostgreSQL. Prisma odpowiada za jawny schemat, migracje i bezpieczne budowanie zapytań.
 
-Firebase Authentication przechowuje dane uwierzytelniające. Baza aplikacji zapisuje wyłącznie identyfikator `firebaseUid`, adres e-mail potrzebny w interfejsie oraz profil użytkownika. Nie przechowujemy haseł, kodów logowania ani tokenów Firebase.
+Firebase Authentication przechowuje hasła i dane uwierzytelniające. Baza aplikacji zapisuje identyfikator `firebaseUid`, adres e-mail, imię, nazwisko oraz czas potwierdzenia adresu. Nie przechowujemy haseł, tokenów Firebase ani kodów rejestracyjnych w jawnej postaci.
 
 ## Główne encje
 
 ### User
 
-Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po pierwszym poprawnym logowaniu.
+Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po potwierdzeniu kodu e-mail albo po pierwszym poprawnym logowaniu przez Google. Imię i nazwisko są osobnymi polami, ponieważ są wymagane w formularzu rejestracji i mogą być niezależnie wyświetlane lub zmieniane.
+
+### RegistrationChallenge
+
+Tymczasowy stan rejestracji e-mail/hasło. Zawiera dane profilu, czas ważności, limit prób i HMAC kodu. Unikalny `firebaseUid` pozwala utrzymać tylko jedną aktywną próbę dla konta, a ponowna wysyłka zastępuje poprzedni kod. Wygasłe i wykorzystane rekordy są usuwane zadaniem porządkowym.
 
 ### Account
 
@@ -65,4 +69,6 @@ Każda zmiana struktury bazy powstaje jako migracja Prisma i trafia do Git. Skry
 - możliwość użycia tego samego odcisku na innym rachunku;
 - unikalny limit kategorii w danym miesiącu;
 - poprawne usunięcie danych domenowych po usunięciu użytkownika;
+- odrzucenie wygasłego, zużytego i przekraczającego limit prób kodu rejestracyjnego;
+- zastąpienie poprzedniego kodu podczas ponownej wysyłki;
 - zachowanie dokładności kwot i sum.

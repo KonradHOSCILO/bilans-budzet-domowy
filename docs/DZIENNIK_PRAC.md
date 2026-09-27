@@ -85,3 +85,29 @@ Google Sign-In wymaga wskazania publicznego adresu wsparcia. Cloud SQL i Cloud R
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Skonfiguruj Firebase i zaprojektuj bazę`.
+
+## 2026-09-27 — zmiana procesu rejestracji
+
+### Zmiany
+
+- pozostawiono logowanie przez e-mail i hasło oraz przez konto Google;
+- wyłączono w Firebase logowanie bezhasłowym linkiem e-mail;
+- zaprojektowano formularz rejestracji z e-mailem, dwoma polami hasła, imieniem i nazwiskiem;
+- zaprojektowano potwierdzanie rejestracji sześciocyfrowym kodem e-mail;
+- dodano model `RegistrationChallenge` z terminem ważności, limitem prób i skrótem HMAC kodu;
+- rozdzielono imię i nazwisko w profilu użytkownika;
+- dodano zmienne środowiskowe dla sekretu HMAC i dostawcy poczty.
+
+### Powód
+
+Wymagania zostały doprecyzowane: kod ma potwierdzać wyłącznie rejestrację, a kolejne logowania mają używać hasła albo konta Google. Firebase bez dodatkowej implementacji wysyła link weryfikacyjny, dlatego wpisywany kod będzie generowany, sprawdzany i wysyłany przez backend.
+
+### Sprawdzenie
+
+- konfiguracja projektu Firebase potwierdziła `email.enabled=true` i `passwordRequired=true`;
+- schemat Prisma sformatowano i zweryfikowano poleceniami projektu;
+- sprawdzono, że pliki środowiskowe z sekretami pozostają poza repozytorium.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Zaprojektuj rejestrację z kodem e-mail`.
