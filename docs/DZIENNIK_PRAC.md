@@ -111,3 +111,29 @@ Wymagania zostały doprecyzowane: kod ma potwierdzać wyłącznie rejestrację, 
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Zaprojektuj rejestrację z kodem e-mail`.
+
+## 2026-09-27 — prototyp interfejsu konta i pulpitu
+
+### Zmiany
+
+- utworzono aplikację React, TypeScript i Vite w `apps/web`;
+- przygotowano responsywne ekrany logowania, rejestracji i wpisania kodu;
+- dodano wspólny przycisk rejestracji i logowania przez Google;
+- przygotowano pulpit z podsumowaniem miesiąca, wykresem, realizacją budżetu i listą transakcji;
+- dodano roboczą nazwę „Bilans” oraz własny zestaw kolorów i komponentów;
+- opisano kierunek wizualny i sposób uruchomienia prototypu.
+
+### Powód
+
+Widoki pozwalają ocenić wygląd i przepływ konta przed podłączeniem trwałych danych. Oszczędny układ oraz czytelne tabele odpowiadają aplikacji finansowej przeznaczonej dla osoby przechodzącej z arkusza kalkulacyjnego.
+
+### Sprawdzenie
+
+- komenda `npm run build:web` utworzyła produkcyjny pakiet bez błędów;
+- `npm audit` zakończyło się wynikiem `0 vulnerabilities`;
+- logowanie, rejestrację i dashboard sprawdzono wizualnie w lokalnej przeglądarce;
+- przeglądarka poprawnie odczytuje etykiety pól, przycisków, nawigacji i wykresu.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Dodaj prototyp logowania i pulpitu`.

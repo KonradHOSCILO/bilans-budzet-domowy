@@ -4,7 +4,25 @@ Projekt aplikacji webowej przygotowywanej jako część praktyczna pracy inżyni
 
 ## Stan projektu
 
-Etap specyfikacji i konfiguracji środowiska. Temat i proponowany zakres wynikają z rozmowy dotyczącej części pisemnej. Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), skrócone ustalenia w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia. Analiza open banking pozostaje w dokumentacji jako uzasadnienie odrzuconego wariantu.
+Zakończono etap specyfikacji, konfigurację Firebase i pierwszy projekt bazy. Dostępny jest klikalny frontend React z ekranem logowania, rejestracji, potwierdzenia kodu oraz pulpitem na danych demonstracyjnych. Formularze nie są jeszcze połączone z Firebase ani API.
+
+Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), skrócone ustalenia w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
+
+## Uruchomienie interfejsu
+
+Wymagany jest Node.js 22. Po sklonowaniu repozytorium:
+
+```powershell
+npm install
+npm run dev:web
+```
+
+Interfejs jest dostępny pod `http://127.0.0.1:5173`. Widoki demonstracyjne:
+
+- `/login` — logowanie;
+- `/register` — rejestracja;
+- `/potwierdz-kod` — weryfikacja kodu;
+- `/dashboard` — pulpit budżetu.
 
 ## Dokumentacja projektu
 
@@ -12,4 +30,4 @@ Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model
 
 ## Następny krok
 
-Potwierdzić stos technologiczny i zakres funkcjonalny z autorem części pisemnej, następnie przygotować model danych, makiety głównych ekranów i szkielet aplikacji.
+Uruchomić lokalny PostgreSQL, utworzyć pierwszą migrację i połączyć formularze z Firebase Authentication oraz API rejestracji.

@@ -1,0 +1,293 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  ChevronDown,
+  CircleHelp,
+  FileUp,
+  FolderTree,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PiggyBank,
+  Plus,
+  ReceiptText,
+  Settings,
+  Target,
+  WalletCards,
+  X,
+} from "lucide-react";
+import { FormEvent, useState } from "react";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+
+const transactions = [
+  { merchant: "Biedronka", detail: "Zakupy spożywcze", date: "Dzisiaj, 18:42", category: "Żywność", amount: "−126,48 zł", icon: "B" },
+  { merchant: "Wynagrodzenie", detail: "Przelew przychodzący", date: "Dzisiaj, 08:13", category: "Przychody", amount: "+7 250,00 zł", icon: "W", income: true },
+  { merchant: "Orlen", detail: "Płatność kartą", date: "Wczoraj, 16:08", category: "Transport", amount: "−241,17 zł", icon: "O" },
+  { merchant: "Netflix.com", detail: "Płatność cykliczna", date: "25 września", category: "Rozrywka", amount: "−43,00 zł", icon: "N" },
+  { merchant: "Lidl", detail: "Zakupy spożywcze", date: "24 września", category: "Żywność", amount: "−89,32 zł", icon: "L" },
+];
+
+const budgets = [
+  { name: "Żywność", spent: "1 286 zł", limit: "1 600 zł", percent: 80, tone: "green" },
+  { name: "Mieszkanie", spent: "1 940 zł", limit: "2 200 zł", percent: 88, tone: "amber" },
+  { name: "Transport", spent: "684 zł", limit: "900 zł", percent: 76, tone: "green" },
+  { name: "Rozrywka", spent: "460 zł", limit: "500 zł", percent: 92, tone: "red" },
+];
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
+      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.41Z" />
+      <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.36l-3.24-2.54c-.9.6-2.05.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.62A10 10 0 0 0 12 22Z" />
+      <path fill="#FBBC05" d="M6.39 13.93A6 6 0 0 1 6.08 12c0-.67.12-1.32.31-1.93V7.45H3.04A10 10 0 0 0 2 12c0 1.61.39 3.14 1.04 4.55l3.35-2.62Z" />
+      <path fill="#EA4335" d="M12 5.94c1.47 0 2.79.5 3.83 1.5l2.87-2.88A9.63 9.63 0 0 0 12 2a10 10 0 0 0-8.96 5.45l3.35 2.62C7.18 7.7 9.39 5.94 12 5.94Z" />
+    </svg>
+  );
+}
+
+function Brand() {
+  return (
+    <Link to="/" className="brand" aria-label="Bilans — strona główna">
+      <span className="brand-mark"><span /></span>
+      <span>bilans</span>
+    </Link>
+  );
+}
+
+function AuthLayout({ mode }: { mode: "login" | "register" }) {
+  const navigate = useNavigate();
+  const isRegister = mode === "register";
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget as HTMLFormElement);
+    if (isRegister && form.get("password") !== form.get("confirmPassword")) {
+      setFormError("Hasła muszą być takie same.");
+      return;
+    }
+    setFormError("");
+    navigate(isRegister ? "/potwierdz-kod" : "/dashboard");
+  }
+
+  return (
+    <main className="auth-shell">
+      <aside className="auth-aside">
+        <Brand />
+        <div className="auth-message">
+          <p className="eyebrow">Twój budżet w jednym miejscu</p>
+          <h1>Więcej kontroli.<br />Mniej arkuszy.</h1>
+          <p>Importuj historię z banku, planuj miesiąc i sprawdzaj, dokąd trafiają Twoje pieniądze.</p>
+        </div>
+        <div className="auth-preview" aria-hidden="true">
+          <div className="preview-heading"><span>Wrzesień</span><strong>18 620 zł</strong></div>
+          <div className="preview-rule" />
+          <div className="preview-row"><span>Wpływy</span><b>8 450 zł</b></div>
+          <div className="preview-row"><span>Wydatki</span><b>4 780 zł</b></div>
+          <div className="preview-bars"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        </div>
+        <p className="auth-note">Dane finansowe pozostają widoczne tylko dla Ciebie.</p>
+      </aside>
+
+      <section className="auth-content">
+        <div className="auth-mobile-brand"><Brand /></div>
+        <div className="auth-card">
+          <header>
+            <p className="section-kicker">{isRegister ? "NOWE KONTO" : "WITAJ PONOWNIE"}</p>
+            <h2>{isRegister ? "Załóż konto" : "Zaloguj się"}</h2>
+            <p>{isRegister ? "Zacznij prowadzić swój budżet w kilka minut." : "Wprowadź dane, aby przejść do swojego budżetu."}</p>
+          </header>
+
+          <button className="google-button" type="button" onClick={() => navigate("/dashboard")}>
+            <GoogleMark />
+            Kontynuuj z Google
+          </button>
+
+          <div className="separator"><span>lub</span></div>
+
+          <form onSubmit={submit}>
+            {isRegister && (
+              <div className="form-columns">
+                <label>Imię<input name="firstName" placeholder="Jan" autoComplete="given-name" required /></label>
+                <label>Nazwisko<input name="lastName" placeholder="Kowalski" autoComplete="family-name" required /></label>
+              </div>
+            )}
+            <label>Adres e-mail<input name="email" type="email" placeholder="jan.kowalski@email.pl" autoComplete="email" required /></label>
+            <label>
+              <span className="label-row">Hasło {!isRegister && <a href="#reset">Nie pamiętam hasła</a>}</span>
+              <span className="password-field">
+                <input name="password" type={showPassword ? "text" : "password"} placeholder={isRegister ? "Minimum 12 znaków" : "Wpisz swoje hasło"} autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} required />
+                <button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Ukryj" : "Pokaż"}</button>
+              </span>
+            </label>
+            {isRegister && <label>Powtórz hasło<input name="confirmPassword" type="password" placeholder="Wpisz hasło ponownie" autoComplete="new-password" minLength={12} required /></label>}
+            {formError && <p className="form-error" role="alert">{formError}</p>}
+            <button className="primary-button" type="submit">{isRegister ? "Załóż konto" : "Zaloguj się"}</button>
+          </form>
+
+          <p className="auth-switch">
+            {isRegister ? "Masz już konto?" : "Nie masz jeszcze konta?"}{" "}
+            <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Zaloguj się" : "Załóż konto"}</Link>
+          </p>
+          {isRegister && <p className="legal">Tworząc konto, akceptujesz regulamin i politykę prywatności.</p>}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function VerifyCode() {
+  const navigate = useNavigate();
+  return (
+    <main className="code-page">
+      <div className="code-brand"><Brand /></div>
+      <section className="code-card">
+        <span className="mail-symbol">@</span>
+        <p className="section-kicker">POTWIERDŹ ADRES</p>
+        <h1>Sprawdź swoją skrzynkę</h1>
+        <p>Wysłaliśmy sześciocyfrowy kod na <strong>jan.kowalski@email.pl</strong>.</p>
+        <div className="code-inputs" aria-label="Kod potwierdzający">
+          {[1, 2, 3, 4, 5, 6].map((item) => <input key={item} inputMode="numeric" maxLength={1} aria-label={`Cyfra ${item}`} />)}
+        </div>
+        <button className="primary-button" type="button" onClick={() => navigate("/dashboard")}>Potwierdź konto</button>
+        <p className="resend">Kod nie dotarł? <button type="button">Wyślij ponownie za 00:42</button></p>
+        <Link className="back-link" to="/register">← Wróć do rejestracji</Link>
+      </section>
+    </main>
+  );
+}
+
+const navItems = [
+  [LayoutDashboard, "Pulpit"],
+  [ReceiptText, "Transakcje"],
+  [BarChart3, "Budżet"],
+  [FolderTree, "Kategorie"],
+  [Target, "Cele"],
+  [FileUp, "Import"],
+  [WalletCards, "Rachunki"],
+] as const;
+
+function Sidebar({ open, close }: { open: boolean; close: () => void }) {
+  return (
+    <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
+      <div className="sidebar-head"><Brand /><button className="sidebar-close" onClick={close} aria-label="Zamknij menu"><X /></button></div>
+      <nav>
+        <p className="nav-label">MENU</p>
+        {navItems.map(([Icon, label], index) => (
+          <button className={index === 0 ? "active" : ""} key={label}><Icon size={19} strokeWidth={1.8} /><span>{label}</span>{label === "Import" && <small>2</small>}</button>
+        ))}
+      </nav>
+      <div className="sidebar-bottom">
+        <button><CircleHelp size={19} /><span>Pomoc</span></button>
+        <button><Settings size={19} /><span>Ustawienia</span></button>
+        <div className="profile-mini">
+          <span className="avatar">JK</span>
+          <div><strong>Jan Kowalski</strong><small>jan.kowalski@email.pl</small></div>
+          <LogOut size={18} />
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function TrendChart() {
+  return (
+    <div className="chart-wrap">
+      <div className="chart-y"><span>6 tys.</span><span>4 tys.</span><span>2 tys.</span><span>0</span></div>
+      <svg className="trend-chart" viewBox="0 0 720 210" role="img" aria-label="Wydatki w ostatnich sześciu miesiącach">
+        <g className="grid"><line x1="0" y1="15" x2="720" y2="15"/><line x1="0" y1="75" x2="720" y2="75"/><line x1="0" y1="135" x2="720" y2="135"/><line x1="0" y1="195" x2="720" y2="195"/></g>
+        <path className="area" d="M0 132 C70 120 90 83 145 93 S240 142 288 111 S372 48 432 68 S526 126 576 103 S660 52 720 70 L720 195 L0 195 Z" />
+        <path className="line" d="M0 132 C70 120 90 83 145 93 S240 142 288 111 S372 48 432 68 S526 126 576 103 S660 52 720 70" />
+        {[['0','132'],['145','93'],['288','111'],['432','68'],['576','103'],['720','70']].map(([cx,cy]) => <circle key={cx} cx={cx} cy={cy} r="4" />)}
+      </svg>
+      <div className="chart-x"><span>Kwi</span><span>Maj</span><span>Cze</span><span>Lip</span><span>Sie</span><span>Wrz</span></div>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  return (
+    <div className="app-shell">
+      <Sidebar open={menuOpen} close={() => setMenuOpen(false)} />
+      {menuOpen && <button className="sidebar-overlay" aria-label="Zamknij menu" onClick={() => setMenuOpen(false)} />}
+      <main className="dashboard">
+        <header className="dashboard-topbar">
+          <button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu"><Menu /></button>
+          <div><p className="today">Niedziela, 27 września</p><h1>Dzień dobry, Jan</h1></div>
+          <div className="top-actions">
+            <button className="month-button">Wrzesień 2026 <ChevronDown size={16} /></button>
+            <button className="outline-button"><FileUp size={17} /> Importuj</button>
+            <button className="primary-compact"><Plus size={18} /> Dodaj transakcję</button>
+          </div>
+        </header>
+
+        <section className="summary-grid" aria-label="Podsumowanie miesiąca">
+          <article className="balance-card primary-summary">
+            <div className="summary-title"><span>Dostępne środki</span><WalletCards size={18} /></div>
+            <strong>18 620,45 zł</strong>
+            <p>na 3 rachunkach</p>
+            <div className="summary-meta"><span className="positive"><ArrowUpRight size={15} /> 8 450,00 zł</span><small>wpływy we wrześniu</small></div>
+          </article>
+          <article className="balance-card">
+            <div className="summary-title"><span>Wydatki w tym miesiącu</span><ArrowDownLeft size={18} /></div>
+            <strong>4 780,26 zł</strong>
+            <p>56,6% miesięcznych wpływów</p>
+            <div className="summary-meta"><span className="negative">+8,4%</span><small>względem sierpnia</small></div>
+          </article>
+          <article className="balance-card">
+            <div className="summary-title"><span>Odłożone w tym miesiącu</span><PiggyBank size={18} /></div>
+            <strong>1 240,00 zł</strong>
+            <p>cel miesięczny: 1 500 zł</p>
+            <div className="mini-progress"><i style={{ width: "83%" }} /></div>
+            <small>83% celu</small>
+          </article>
+        </section>
+
+        <section className="dashboard-grid">
+          <article className="panel spending-panel">
+            <header className="panel-head"><div><h2>Wydatki w czasie</h2><p>Ostatnie 6 miesięcy</p></div><div className="legend"><i /> Wydatki</div></header>
+            <TrendChart />
+          </article>
+          <article className="panel budget-panel">
+            <header className="panel-head"><div><h2>Realizacja budżetu</h2><p>Wrzesień 2026</p></div><button>Zobacz budżet →</button></header>
+            <div className="budget-total"><strong>4 370 zł</strong><span>z 5 200 zł</span></div>
+            <div className="budget-list">
+              {budgets.map((budget) => <div className="budget-row" key={budget.name}>
+                <div><strong>{budget.name}</strong><span>{budget.spent} / {budget.limit}</span></div>
+                <div className="budget-track"><i className={budget.tone} style={{ width: `${budget.percent}%` }} /></div>
+              </div>)}
+            </div>
+          </article>
+        </section>
+
+        <section className="panel transactions-panel">
+          <header className="panel-head"><div><h2>Ostatnie transakcje</h2><p>Najnowsze operacje ze wszystkich rachunków</p></div><button>Zobacz wszystkie →</button></header>
+          <div className="transactions-table" role="table">
+            <div className="transaction-row table-header" role="row"><span>Transakcja</span><span>Data</span><span>Kategoria</span><span>Kwota</span></div>
+            {transactions.map((transaction) => <div className="transaction-row" role="row" key={`${transaction.merchant}-${transaction.date}`}>
+              <div className="merchant"><span className="merchant-icon">{transaction.icon}</span><div><strong>{transaction.merchant}</strong><small>{transaction.detail}</small></div></div>
+              <span className="cell-muted">{transaction.date}</span>
+              <span><button className="category-chip">{transaction.category}<ChevronDown size={13} /></button></span>
+              <strong className={transaction.income ? "amount income" : "amount"}>{transaction.amount}</strong>
+            </div>)}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<AuthLayout mode="login" />} />
+      <Route path="/register" element={<AuthLayout mode="register" />} />
+      <Route path="/potwierdz-kod" element={<VerifyCode />} />
+      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+}

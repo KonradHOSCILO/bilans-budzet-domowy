@@ -6,9 +6,15 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
+    "dev:web": "npm --workspace @budzet-domowy/web run dev",
+    "build:web": "npm --workspace @budzet-domowy/web run build",
     "db:format": "prisma format --schema apps/api/prisma/schema.prisma",
     "db:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema apps/api/prisma/schema.prisma",
     "firebase:projects": "firebase projects:list"
   },
   "devDependencies": {
