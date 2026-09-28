@@ -225,3 +225,29 @@ Google Sign-In wymaga aktywowania dostawcy z publicznym adresem wsparcia widoczn
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Podłącz bezpieczne konta Firebase`.
+
+## 2026-09-28 — usunięcie Google Sign-In i starego cache
+
+### Zmiany
+
+- usunięto przycisk, kod dostawcy i zależności interfejsu związane z Google Sign-In;
+- pozostawiono rejestrację i logowanie wyłącznie przez e-mail oraz hasło;
+- zmieniono Content Security Policy po usunięciu zewnętrznego okna Google;
+- wyłączono pamięć podręczną dokumentu aplikacji, zachowując roczny cache dla wersjonowanych plików z katalogu `assets`;
+- zaktualizowano dokumentację bieżącego zakresu uwierzytelniania.
+
+### Powód
+
+Google Sign-In nie był aktywny w projekcie i nie jest potrzebny w zakresie pracy. Dokument aplikacji był przechowywany przez przeglądarkę przez godzinę, co mogło wyświetlać starszy prototyp z demonstracyjnym użytkownikiem „Jan Kowalski” mimo wdrożenia prawdziwego uwierzytelniania.
+
+### Sprawdzenie
+
+- produkcyjny frontend zbudowano bez błędów;
+- kod aplikacji nie zawiera już dostawcy ani przycisku Google;
+- niezalogowany użytkownik otwierający `/dashboard` trafia do `/login`;
+- publiczny dokument HTML otrzymuje `Cache-Control: no-cache, no-store, must-revalidate`;
+- wersjonowane zasoby statyczne nadal otrzymują długi cache.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Usuń Google Sign-In i cache starego widoku`.

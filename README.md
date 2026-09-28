@@ -6,7 +6,7 @@ Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdom
 
 ## Stan projektu
 
-Zakończono etap specyfikacji, konfigurację Firebase i pierwszy projekt bazy. Frontend React ma działającą rejestrację i logowanie e-mail/hasło przez Firebase, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Pulpit nadal korzysta z danych demonstracyjnych, a Google Sign-In czeka na wybór publicznego adresu wsparcia.
+Zakończono etap specyfikacji, konfigurację Firebase i pierwszy projekt bazy. Frontend React ma działającą rejestrację i logowanie e-mail/hasło przez Firebase, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Pulpit nadal korzysta z danych demonstracyjnych.
 
 Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
 
@@ -33,4 +33,4 @@ Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model
 
 ## Następny krok
 
-Aktywować Google Sign-In po wyborze adresu wsparcia, a następnie uruchomić lokalny PostgreSQL, utworzyć pierwszą migrację i przygotować API weryfikujące tokeny Firebase.
+Uruchomić lokalny PostgreSQL, utworzyć pierwszą migrację i przygotować API weryfikujące tokeny Firebase.

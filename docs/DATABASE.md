@@ -12,7 +12,7 @@ Firebase Authentication przechowuje hasła i dane uwierzytelniające. Baza aplik
 
 ### User
 
-Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po potwierdzeniu adresu e-mail albo po pierwszym poprawnym logowaniu przez Google. Imię i nazwisko są osobnymi polami, ponieważ są wymagane w formularzu rejestracji i mogą być niezależnie wyświetlane lub zmieniane.
+Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po potwierdzeniu adresu e-mail i pierwszym poprawnym wejściu do aplikacji. Imię i nazwisko są osobnymi polami, ponieważ są wymagane w formularzu rejestracji i mogą być niezależnie wyświetlane lub zmieniane.
 
 ### Account
 

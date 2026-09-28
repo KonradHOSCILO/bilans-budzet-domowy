@@ -10,8 +10,7 @@ Aplikacja korzysta z Firebase Authentication i obsługuje:
 2. potwierdzenie adresu przez jednorazowy link Firebase;
 3. logowanie adresem e-mail i hasłem;
 4. reset hasła przez wiadomość Firebase;
-5. logowanie kontem Google po aktywowaniu dostawcy w projekcie;
-6. wylogowanie i przywracanie sesji po odświeżeniu strony.
+5. wylogowanie i przywracanie sesji po odświeżeniu strony.
 
 Hasło nigdy nie trafia do naszego API ani PostgreSQL. Formularz przekazuje je bezpośrednio do Firebase przez HTTPS, a zarządzaniem poświadczeniami zajmuje się usługa Google.
 
@@ -38,12 +37,6 @@ Wymagana polityka hasła:
 - co najmniej jeden znak specjalny.
 
 Ochrona przed wyliczaniem adresów e-mail jest aktywna. Komunikat przy błędnym logowaniu nie ujawnia, czy konto o danym adresie istnieje.
-
-## Logowanie przez Google
-
-Frontend używa oficjalnego okna Firebase `signInWithPopup` oraz wymusza wybór konta. Adres zweryfikowany przez Google nie wymaga dodatkowej wiadomości. Dostawca Google musi jeszcze zostać aktywowany w projekcie Firebase; jego ekran zgody wymaga publicznego adresu wsparcia.
-
-Firebase może zgłosić, że adres istnieje już u innego dostawcy. Aplikacja nie scala kont automatycznie. Łączenie metod logowania zostanie wykonane dopiero po ponownym uwierzytelnieniu użytkownika.
 
 ## Sesja i dostęp do danych
 
@@ -85,4 +78,4 @@ Tożsamości użytkownika A nie można zmienić na użytkownika B przez modyfika
 - użytkownik A nie może pobrać ani zmienić danych użytkownika B;
 - zmieniony, wygasły albo przeznaczony dla innego projektu token zostaje odrzucony przez API.
 
-Źródła: [Firebase — logowanie hasłem](https://firebase.google.com/docs/auth/web/password-auth), [Firebase — zarządzanie użytkownikami](https://firebase.google.com/docs/auth/web/manage-users), [Firebase — Google Sign-In](https://firebase.google.com/docs/auth/web/google-signin), [Firebase — lista kontrolna bezpieczeństwa](https://firebase.google.com/support/guides/security-checklist).
+Źródła: [Firebase — logowanie hasłem](https://firebase.google.com/docs/auth/web/password-auth), [Firebase — zarządzanie użytkownikami](https://firebase.google.com/docs/auth/web/manage-users), [Firebase — lista kontrolna bezpieczeństwa](https://firebase.google.com/support/guides/security-checklist).

@@ -10,7 +10,7 @@ Panel pokazuje między innymi:
 
 - identyfikator użytkownika Firebase;
 - adres e-mail i stan jego potwierdzenia;
-- dostawcę logowania, np. hasło albo Google;
+- dostawcę logowania, obecnie e-mail i hasło;
 - datę utworzenia i ostatniego logowania;
 - możliwość wyłączenia lub usunięcia konta podczas testów.
 

@@ -12,11 +12,11 @@ Projekt wykorzystuje wnioski funkcjonalne z Kontomierza: stałą nawigację, szy
 
 ### Logowanie
 
-Ekran zawiera logowanie przez Google oraz e-mail i hasło. Lewa część przedstawia krótki opis wartości aplikacji i małe podsumowanie finansowe. Formularz pozostaje prosty i nie zawiera elementów marketingowych niezwiązanych z zadaniem.
+Ekran zawiera logowanie przez e-mail i hasło. Lewa część przedstawia krótki opis wartości aplikacji i małe podsumowanie finansowe. Formularz pozostaje prosty i nie zawiera elementów marketingowych niezwiązanych z zadaniem.
 
 ### Rejestracja
 
-Formularz zawiera imię, nazwisko, e-mail, hasło i powtórzenie hasła. Przycisk Google jest wspólnym wejściem do rejestracji i logowania. Po rejestracji e-mailem użytkownik przechodzi do ekranu potwierdzenia adresu przez jednorazowy link Firebase.
+Formularz zawiera imię, nazwisko, e-mail, hasło i powtórzenie hasła. Po rejestracji użytkownik przechodzi do ekranu potwierdzenia adresu przez jednorazowy link Firebase.
 
 ### Pulpit
 

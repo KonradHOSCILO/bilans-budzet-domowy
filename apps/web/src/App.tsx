@@ -23,14 +23,13 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updateProfile,
 } from "firebase/auth";
 import { FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
-import { auth, authPersistenceReady, googleProvider } from "./firebase";
+import { auth, authPersistenceReady } from "./firebase";
 
 const transactions = [
   { merchant: "Biedronka", detail: "Zakupy spożywcze", date: "Dzisiaj, 18:42", category: "Żywność", amount: "−126,48 zł", icon: "B" },
@@ -46,17 +45,6 @@ const budgets = [
   { name: "Transport", spent: "684 zł", limit: "900 zł", percent: 76, tone: "green" },
   { name: "Rozrywka", spent: "460 zł", limit: "500 zł", percent: 92, tone: "red" },
 ];
-
-function GoogleMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
-      <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.41Z" />
-      <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.36l-3.24-2.54c-.9.6-2.05.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.62A10 10 0 0 0 12 22Z" />
-      <path fill="#FBBC05" d="M6.39 13.93A6 6 0 0 1 6.08 12c0-.67.12-1.32.31-1.93V7.45H3.04A10 10 0 0 0 2 12c0 1.61.39 3.14 1.04 4.55l3.35-2.62Z" />
-      <path fill="#EA4335" d="M12 5.94c1.47 0 2.79.5 3.83 1.5l2.87-2.88A9.63 9.63 0 0 0 12 2a10 10 0 0 0-8.96 5.45l3.35 2.62C7.18 7.7 9.39 5.94 12 5.94Z" />
-    </svg>
-  );
-}
 
 function Brand() {
   return (
@@ -79,11 +67,9 @@ function validatePassword(password: string) {
   return passwordRules.filter((rule) => !rule.test(password)).map((rule) => rule.message);
 }
 
-function authErrorMessage(error: unknown, action: "login" | "register" | "google" | "reset") {
+function authErrorMessage(error: unknown, action: "login" | "register" | "reset") {
   const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
 
-  if (code === "auth/popup-closed-by-user") return "Okno logowania Google zostało zamknięte.";
-  if (code === "auth/popup-blocked") return "Przeglądarka zablokowała okno logowania Google.";
   if (code === "auth/too-many-requests") return "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.";
   if (code === "auth/network-request-failed") return "Nie udało się połączyć z usługą logowania.";
   if (code === "auth/weak-password") return "Hasło nie spełnia wymagań bezpieczeństwa.";
@@ -91,7 +77,6 @@ function authErrorMessage(error: unknown, action: "login" | "register" | "google
   const messages = {
     login: "Nieprawidłowy e-mail lub hasło.",
     register: "Nie udało się utworzyć konta. Sprawdź dane lub użyj innego adresu.",
-    google: "Nie udało się zalogować przez Google.",
     reset: "Jeżeli konto istnieje, wysłaliśmy wiadomość do zmiany hasła.",
   };
   return messages[action];
@@ -178,20 +163,6 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
     }
   }
 
-  async function continueWithGoogle() {
-    setPending(true);
-    setFormError("");
-    try {
-      await authPersistenceReady;
-      await signInWithPopup(auth, googleProvider);
-      navigate("/dashboard", { replace: true });
-    } catch (error) {
-      setFormError(authErrorMessage(error, "google"));
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
     <main className="auth-shell">
       <aside className="auth-aside">
@@ -220,21 +191,14 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
             <p>{isRegister ? "Zacznij prowadzić swój budżet w kilka minut." : "Wprowadź dane, aby przejść do swojego budżetu."}</p>
           </header>
 
-          <button className="google-button" type="button" onClick={continueWithGoogle} disabled={pending}>
-            <GoogleMark />
-            Kontynuuj z Google
-          </button>
-
-          <div className="separator"><span>lub</span></div>
-
           <form onSubmit={submit}>
             {isRegister && (
               <div className="form-columns">
-                <label>Imię<input name="firstName" placeholder="Jan" autoComplete="given-name" maxLength={80} required /></label>
-                <label>Nazwisko<input name="lastName" placeholder="Kowalski" autoComplete="family-name" maxLength={100} required /></label>
+                <label>Imię<input name="firstName" placeholder="Anna" autoComplete="given-name" maxLength={80} required /></label>
+                <label>Nazwisko<input name="lastName" placeholder="Nowak" autoComplete="family-name" maxLength={100} required /></label>
               </div>
             )}
-            <label>Adres e-mail<input name="email" type="email" placeholder="jan.kowalski@email.pl" autoComplete="email" maxLength={320} required /></label>
+            <label>Adres e-mail<input name="email" type="email" placeholder="anna.nowak@email.pl" autoComplete="email" maxLength={320} required /></label>
             <label>
               <span className="label-row">Hasło {!isRegister && <Link to="/reset-hasla">Nie pamiętam hasła</Link>}</span>
               <span className="password-field">

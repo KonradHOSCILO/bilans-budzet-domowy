@@ -7,7 +7,7 @@ Aktualizacja: 2026-09-28.
 Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Poszczególne usługi mają jasno rozdzielone zadania:
 
 1. **Firebase Hosting** — statyczny frontend React/Vite, domena i certyfikat HTTPS;
-2. **Firebase Authentication** — konta e-mail/hasło, Google Sign-In i podpisywanie sesji;
+2. **Firebase Authentication** — konta e-mail/hasło, potwierdzanie adresów i podpisywanie sesji;
 3. **Cloud Run** — kontener z API NestJS i parserami CSV, HTML oraz PDF;
 4. **Cloud SQL for PostgreSQL** — relacyjne dane użytkowników, rachunków, transakcji, kategorii, budżetów i importów;
 5. **Cloud Storage** — krótkotrwałe pliki importów oraz wygenerowane raporty wymagające pobrania;
@@ -95,7 +95,7 @@ Na 2026-09-28:
 - podłączono rejestrację, logowanie, reset hasła i potwierdzanie adresu jednorazowym linkiem Firebase;
 - włączono wymuszaną politykę silnych haseł i ochronę przed wyliczaniem adresów;
 - ograniczono klucz przeglądarkowy do domen projektu i środowiska lokalnego;
-- konfiguracja Google Sign-In czeka na wybór publicznego adresu wsparcia;
+- jedyną metodą logowania jest e-mail i hasło; niewykorzystywany Google Sign-In usunięto z interfejsu;
 - rozliczenia są aktywne, koszt bieżącego miesiąca wynosi 0,00 PLN;
 - aktywne konto nie ma kredytu promocyjnego, a kredyt starego konta wygasł 20 lipca 2026;
 - ustawiono miesięczny budżet informacyjny 20 PLN;
