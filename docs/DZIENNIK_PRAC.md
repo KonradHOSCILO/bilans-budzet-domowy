@@ -137,3 +137,31 @@ Widoki pozwalają ocenić wygląd i przepływ konta przed podłączeniem trwały
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Dodaj prototyp logowania i pulpitu`.
+
+## 2026-09-28 — uruchomienie rozliczeń i publikacja frontendu
+
+### Zmiany
+
+- potwierdzono połączenie projektu `budzetdomowy-509911` z aktywnym kontem rozliczeniowym;
+- sprawdzono oba konta rozliczeniowe: aktywne nie ma kredytu, a Free Trial starego konta wygasł 20 lipca 2026;
+- włączono Cloud Billing Budget API;
+- utworzono miesięczny budżet informacyjny 20 PLN z alertami przy 25%, 50%, 90% i 100%;
+- dodano nagłówki bezpieczeństwa i długie cache dla wersjonowanych zasobów frontendu;
+- zablokowano indeksowanie roboczej wersji przez wyszukiwarki;
+- opublikowano frontend w Firebase Hosting pod `https://budzetdomowy-509911.web.app`.
+
+### Powód
+
+Cała aplikacja ma działać w jednym projekcie Google Cloud. Firebase Hosting zapewnia HTTPS i CDN dla frontendu, a kolejne elementy zostaną uruchomione w Cloud Run, Cloud SQL, Cloud Storage i Secret Manager. Budżet pozwala szybko wykryć nieplanowane zużycie przed dodaniem płatnej bazy.
+
+### Sprawdzenie
+
+- `gcloud billing projects describe` zwróciło `billingEnabled=true`;
+- Google Cloud Console pokazało konto płatne, koszt 0,00 PLN i brak aktywnego kredytu; stary kredyt próbny jest oznaczony jako wygasły;
+- `gcloud billing budgets create` utworzyło budżet dla właściwego projektu;
+- `firebase deploy --only hosting` zakończyło się powodzeniem;
+- publiczny adres HTTPS poprawnie wyświetlił dashboard i obsłużył trasę aplikacji SPA.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Opublikuj frontend w Google Cloud`.

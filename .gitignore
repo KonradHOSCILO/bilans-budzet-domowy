@@ -12,6 +12,7 @@ coverage/
 *service-account*.json
 firebase-debug.log
 firebase-debug.*.log
+.firebase/
 
 # Imported financial files
 uploads/

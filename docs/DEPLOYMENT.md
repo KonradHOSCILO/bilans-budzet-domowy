@@ -1,6 +1,6 @@
 # Plan wdrożenia
 
-Aktualizacja: 2026-09-27.
+Aktualizacja: 2026-09-28.
 
 ## Wybrane środowisko
 
@@ -10,9 +10,12 @@ Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Pos
 2. **Firebase Authentication** — konta e-mail/hasło, Google Sign-In i podpisywanie sesji;
 3. **Cloud Run** — kontener z API NestJS i parserami CSV, HTML oraz PDF;
 4. **Cloud SQL for PostgreSQL** — relacyjne dane użytkowników, rachunków, transakcji, kategorii, budżetów i importów;
-5. **Secret Manager** — sekrety backendu i dane połączenia z bazą;
-6. **Artifact Registry** — obrazy kontenera backendu;
-7. **Cloud Logging** — logi techniczne bez treści transakcji i danych uwierzytelniających.
+5. **Cloud Storage** — krótkotrwałe pliki importów oraz wygenerowane raporty wymagające pobrania;
+6. **Secret Manager** — sekrety backendu i dane połączenia z bazą;
+7. **Artifact Registry** — obrazy kontenera backendu;
+8. **Cloud Logging** — logi techniczne bez treści transakcji i danych uwierzytelniających.
+
+Cloud Tasks i Cloud Scheduler zostaną dodane tylko wtedy, gdy importy lub okresowe porządkowanie danych będą wymagały pracy poza żądaniem użytkownika. Ogranicza to liczbę usług i koszty na początku projektu.
 
 Kody potwierdzające rejestrację wysyła zewnętrzna usługa pocztowa. Planowany dostawca to Resend, a jego klucz API trafi do Secret Manager.
 
@@ -37,20 +40,22 @@ Firestore pozostaje rozważoną alternatywą bez stałego kosztu instancji. Zost
 
 ## Koszty i zabezpieczenia
 
-Firebase Authentication i Hosting mają bezpłatne limity wystarczające dla wersji demonstracyjnej. Cloud Run w trybie rozliczania żądań może skalować się do zera. Stałym kosztem po zakończeniu okresu próbnego może być najmniejsza instancja Cloud SQL.
+Firebase Authentication i Hosting mają bezpłatne limity wystarczające dla wersji demonstracyjnej. Cloud Run w trybie rozliczania żądań może skalować się do zera. Stałym kosztem może być najmniejsza instancja Cloud SQL.
 
-Przed włączeniem rozliczeń wykonujemy następujące czynności:
+Po włączeniu rozliczeń zastosowano lub zaplanowano następujące zabezpieczenia:
 
-- ustawienie budżetu i alertów kosztowych;
+- miesięczny budżet informacyjny 20 PLN z alertami przy 25%, 50%, 90% i 100%;
 - `min-instances=0` oraz `max-instances=1` dla Cloud Run;
 - wybór najmniejszej instancji Cloud SQL bez wysokiej dostępności;
 - jedna wspólna lokalizacja europejska dla Cloud Run i Cloud SQL;
 - okresowe wyłączanie bazy, jeśli aplikacja nie jest prezentowana;
 - kontrola kosztów po każdym wdrożeniu.
 
-Alert budżetowy informuje o przekroczeniu progu, ale sam nie zatrzymuje usług. Dlatego limity zasobów i ręczna kontrola pozostają obowiązkowe.
+Alert budżetowy informuje o przekroczeniu progu, ale sam nie zatrzymuje wszystkich usług. Dlatego limity zasobów i ręczna kontrola pozostają obowiązkowe. Przed utworzeniem Cloud SQL zostanie przygotowany osobny kosztorys, ponieważ baza może generować koszt również bez ruchu użytkowników.
 
-Źródła: [Firebase Authentication](https://firebase.google.com/docs/auth/), [Firebase Hosting](https://firebase.google.com/docs/hosting/), [Cloud Run — cennik](https://cloud.google.com/run/pricing), [Cloud SQL — cennik](https://cloud.google.com/sql/pricing).
+Na 2026-09-28 Google Cloud Console pokazuje konto typu `Paid account`, koszt 0,00 PLN oraz brak przyznanych kredytów w tabeli Credits. Stary, zamknięty rachunek zawiera kredyt Free Trial o pierwotnej wartości 1 114,01 PLN, który wygasł 20 lipca 2026. Niewykorzystana część nie przeszła na nowe konto. Projekt nie może zakładać dostępności promocyjnego kredytu 300 USD. Oficjalna oferta jest przeznaczona dla kwalifikujących się nowych klientów i obowiązuje przez 90 dni; stan konta zawsze sprawdzamy w panelu rozliczeń.
+
+Źródła: [Firebase Authentication](https://firebase.google.com/docs/auth/), [Firebase Hosting — limity i ceny](https://firebase.google.com/docs/hosting/usage-quotas-pricing), [Google Cloud Free Program](https://docs.cloud.google.com/free/docs/free-cloud-features), [Cloud Run — cennik](https://cloud.google.com/run/pricing), [Cloud SQL — cennik](https://cloud.google.com/sql/pricing).
 
 ## Domena
 
@@ -79,19 +84,21 @@ Migracje Prisma i dane demonstracyjne są przechowywane w repozytorium. Przed we
 
 ## Stan konfiguracji
 
-Na 2026-09-27:
+Na 2026-09-28:
 
 - konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
 - aktywny projekt to `budzetdomowy-509911`;
-- do projektu dodano Firebase na bezpłatnym planie Spark;
+- do projektu dodano Firebase i aktywne konto rozliczeniowe Google Cloud;
 - zarejestrowano aplikację webową `Budzetdomowy Web`;
 - włączono Firebase Authentication oraz metodę e-mail/hasło;
 - wyłączono logowanie bezhasłowym linkiem e-mail po doprecyzowaniu wymagań;
 - zaprojektowano potwierdzanie rejestracji sześciocyfrowym kodem wysyłanym przez backend;
 - konfiguracja Google Sign-In czeka na wybór publicznego adresu wsparcia;
-- rozliczenia są wyłączone;
+- rozliczenia są aktywne, koszt bieżącego miesiąca wynosi 0,00 PLN;
+- aktywne konto nie ma kredytu promocyjnego, a kredyt starego konta wygasł 20 lipca 2026;
+- ustawiono miesięczny budżet informacyjny 20 PLN;
 - nie utworzono Cloud Run ani Cloud SQL;
-- aplikacja nie została jeszcze opublikowana w Firebase Hosting;
+- frontend opublikowano pod `https://budzetdomowy-509911.web.app`;
 - nie zapisano sekretów w repozytorium.
 
 ## Warunek ukończenia wdrożenia

@@ -2,6 +2,8 @@
 
 Projekt aplikacji webowej przygotowywanej jako część praktyczna pracy inżynierskiej. Użytkownik może importować historię rachunku z plików bankowych, automatycznie przypisać transakcje do kategorii, zaplanować budżet i analizować wydatki. Obsługiwane źródła obejmą CSV, HTML i tekstowe PDF oraz operacje dodawane ręcznie.
 
+Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdomowy-509911.web.app).
+
 ## Stan projektu
 
 Zakończono etap specyfikacji, konfigurację Firebase i pierwszy projekt bazy. Dostępny jest klikalny frontend React z ekranem logowania, rejestracji, potwierdzenia kodu oraz pulpitem na danych demonstracyjnych. Formularze nie są jeszcze połączone z Firebase ani API.
