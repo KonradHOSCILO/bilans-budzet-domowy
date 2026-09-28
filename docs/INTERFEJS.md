@@ -1,6 +1,6 @@
 # Projekt interfejsu
 
-Aktualizacja: 2026-09-27.
+Aktualizacja: 2026-09-28.
 
 ## Kierunek wizualny
 
@@ -16,7 +16,7 @@ Ekran zawiera logowanie przez Google oraz e-mail i hasło. Lewa część przedst
 
 ### Rejestracja
 
-Formularz zawiera imię, nazwisko, e-mail, hasło i powtórzenie hasła. Przycisk Google jest wspólnym wejściem do rejestracji i logowania. Po rejestracji e-mailem użytkownik przechodzi do ekranu sześciocyfrowego kodu.
+Formularz zawiera imię, nazwisko, e-mail, hasło i powtórzenie hasła. Przycisk Google jest wspólnym wejściem do rejestracji i logowania. Po rejestracji e-mailem użytkownik przechodzi do ekranu potwierdzenia adresu przez jednorazowy link Firebase.
 
 ### Pulpit
 
@@ -32,4 +32,4 @@ Na mniejszych ekranach nawigacja przechodzi do wysuwanego menu, podsumowania ust
 
 ## Status implementacji
 
-Widoki działają jako klikalny prototyp React na danych demonstracyjnych. Przejścia między rejestracją, wpisaniem kodu i pulpitem pozwalają ocenić układ. Integracja z Firebase, API i PostgreSQL będzie osobnym etapem, dzięki czemu warstwa wizualna może zostać zaakceptowana przed implementacją logiki kont.
+Widoki kont są połączone z Firebase Authentication. Pulpit jest chroniony przed użytkownikiem niezalogowanym i kontem bez potwierdzonego adresu, obsługuje też przywrócenie sesji oraz wylogowanie. Dane finansowe na pulpicie pozostają demonstracyjne do czasu uruchomienia API i PostgreSQL.

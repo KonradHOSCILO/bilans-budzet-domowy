@@ -17,7 +17,7 @@ Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Pos
 
 Cloud Tasks i Cloud Scheduler zostaną dodane tylko wtedy, gdy importy lub okresowe porządkowanie danych będą wymagały pracy poza żądaniem użytkownika. Ogranicza to liczbę usług i koszty na początku projektu.
 
-Kody potwierdzające rejestrację wysyła zewnętrzna usługa pocztowa. Planowany dostawca to Resend, a jego klucz API trafi do Secret Manager.
+Wiadomości potwierdzające adres oraz resetujące hasło wysyła Firebase Authentication z adresu projektu. Nie jest potrzebny zewnętrzny dostawca poczty ani sekret SMTP.
 
 Kod oraz historia zmian znajdują się na GitHubie. Początkowo wdrożenia będą wykonywane ręcznie, aby każdy krok był widoczny i łatwy do odtworzenia. Po ustabilizowaniu projektu dodamy GitHub Actions.
 
@@ -92,7 +92,9 @@ Na 2026-09-28:
 - zarejestrowano aplikację webową `Budzetdomowy Web`;
 - włączono Firebase Authentication oraz metodę e-mail/hasło;
 - wyłączono logowanie bezhasłowym linkiem e-mail po doprecyzowaniu wymagań;
-- zaprojektowano potwierdzanie rejestracji sześciocyfrowym kodem wysyłanym przez backend;
+- podłączono rejestrację, logowanie, reset hasła i potwierdzanie adresu jednorazowym linkiem Firebase;
+- włączono wymuszaną politykę silnych haseł i ochronę przed wyliczaniem adresów;
+- ograniczono klucz przeglądarkowy do domen projektu i środowiska lokalnego;
 - konfiguracja Google Sign-In czeka na wybór publicznego adresu wsparcia;
 - rozliczenia są aktywne, koszt bieżącego miesiąca wynosi 0,00 PLN;
 - aktywne konto nie ma kredytu promocyjnego, a kredyt starego konta wygasł 20 lipca 2026;

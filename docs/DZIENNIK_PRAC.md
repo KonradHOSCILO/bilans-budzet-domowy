@@ -187,3 +187,41 @@ Przeczytano wszystkie 15 stron dokumentu oraz wizualnie sprawdzono strony dotycz
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Opisz wymagania uczelni dla aplikacji`.
+
+## 2026-09-28 — podłączenie Firebase Authentication
+
+### Zmiany
+
+- zastąpiono demonstracyjne przejścia prawdziwą rejestracją i logowaniem e-mail/hasło w Firebase;
+- dodano potwierdzanie adresu przez jednorazowy link, ponowną wysyłkę wiadomości i reset hasła;
+- dodano obserwowanie stanu sesji, ochronę pulpitu oraz wylogowanie;
+- profil na pulpicie korzysta z nazwy i adresu zalogowanego użytkownika;
+- w Firebase włączono wymuszaną politykę hasła: 12–128 znaków, mała i wielka litera, cyfra oraz znak specjalny;
+- potwierdzono aktywną ochronę przed wyliczaniem adresów e-mail;
+- ustawiono polski język wiadomości i nazwę nadawcy „Bilans”;
+- ograniczono klucz przeglądarkowy Firebase do domen projektu i lokalnego środowiska;
+- dodano Content Security Policy i HSTS do konfiguracji hostingu;
+- usunięto model własnych kodów rejestracyjnych oraz zmienne dostawcy poczty;
+- opublikowano nową wersję na Firebase Hosting.
+
+### Powód
+
+Natywny link Firebase pozwala zweryfikować własność adresu bez utrzymywania skrzynki SMTP, zewnętrznego dostawcy poczty i własnej logiki krótkich kodów. Firebase przechowuje poświadczenia, a aplikacja otrzymuje wyłącznie tożsamość i token użytkownika.
+
+### Sprawdzenie
+
+- produkcyjny frontend zbudowano bez błędów;
+- schemat Prisma jest poprawny po usunięciu `RegistrationChallenge`;
+- `npm audit --omit=dev` zwrócił `0 vulnerabilities`;
+- publiczna trasa `/dashboard` przekierowuje niezalogowanego użytkownika do `/login`;
+- formularz odrzuca hasło niespełniające reguł;
+- publiczna odpowiedź zawiera CSP, HSTS, `X-Content-Type-Options` i `Referrer-Policy`;
+- API Firebase potwierdziło wymuszanie polityki hasła i ograniczenie domen klucza.
+
+### Stan otwarty
+
+Google Sign-In wymaga aktywowania dostawcy z publicznym adresem wsparcia widocznym na ekranie zgody OAuth. Kod frontendu jest gotowy, ale ustawienie nie zostało włączone bez decyzji właściciela adresu.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Podłącz bezpieczne konta Firebase`.

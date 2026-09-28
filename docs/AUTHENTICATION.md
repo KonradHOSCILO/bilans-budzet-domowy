@@ -1,102 +1,88 @@
-# Projekt rejestracji i logowania
+# Rejestracja i logowanie
 
-Aktualizacja: 2026-09-27.
+Aktualizacja: 2026-09-28.
 
-## Metody logowania
+## Zakres pierwszej wersji
 
-Pierwsza wersja obsługuje dwie metody:
+Aplikacja korzysta z Firebase Authentication i obsługuje:
 
-1. adres e-mail i hasło;
-2. konto Google przez Firebase Authentication.
+1. rejestrację adresem e-mail i hasłem;
+2. potwierdzenie adresu przez jednorazowy link Firebase;
+3. logowanie adresem e-mail i hasłem;
+4. reset hasła przez wiadomość Firebase;
+5. logowanie kontem Google po aktywowaniu dostawcy w projekcie;
+6. wylogowanie i przywracanie sesji po odświeżeniu strony.
 
-Kod wysyłany e-mailem służy wyłącznie do potwierdzenia nowej rejestracji. Nie zastępuje hasła podczas kolejnych logowań.
+Hasło nigdy nie trafia do naszego API ani PostgreSQL. Formularz przekazuje je bezpośrednio do Firebase przez HTTPS, a zarządzaniem poświadczeniami zajmuje się usługa Google.
+
+## Dlaczego link zamiast sześciocyfrowego kodu
+
+Firebase bez dodatkowego dostawcy poczty obsługuje weryfikację przez jednorazowy link. Wiadomość jest wysyłana przez Firebase z adresu projektu `noreply@budzetdomowy-509911.firebaseapp.com` i wyświetla nazwę nadawcy „Bilans”. Nie trzeba utrzymywać skrzynki ani przechowywać hasła SMTP.
+
+Własny sześciocyfrowy kod wymagałby backendu, dostawcy poczty, bezpiecznego sekretu HMAC, limitów prób, blokowania ponownej wysyłki i ochrony przed automatycznym zakładaniem kont. Na obecnym etapie zwiększałby powierzchnię ataku bez poprawy funkcji aplikacji budżetowej. Można go dodać później, jeśli stanie się wymaganiem formalnym.
 
 ## Rejestracja e-mailem i hasłem
 
-Formularz zawiera adres e-mail, hasło, powtórzenie hasła, imię i nazwisko. Przebieg rejestracji:
+1. Frontend sprawdza kompletność pól, zgodność haseł i reguły hasła.
+2. Firebase ponownie egzekwuje te reguły po stronie usługi.
+3. Firebase tworzy konto i wysyła link weryfikacyjny.
+4. Niezweryfikowany użytkownik może wejść wyłącznie na ekran potwierdzenia adresu.
+5. Po otwarciu linku użytkownik odświeża stan konta i otrzymuje dostęp do pulpitu.
 
-1. frontend sprawdza kompletność pól, zgodność haseł i podstawowe reguły hasła;
-2. Firebase tworzy konto e-mail/hasło, dlatego hasło nie przechodzi przez nasze API i nie trafia do PostgreSQL;
-3. frontend przekazuje do API token ID Firebase oraz imię i nazwisko;
-4. backend sprawdza token, tworzy kryptograficznie losowy sześciocyfrowy kod i wysyła go na adres przypisany do tokenu;
-5. użytkownik wpisuje kod w osobnym formularzu;
-6. po prawidłowej weryfikacji backend oznacza adres jako zweryfikowany przez Firebase Admin SDK, tworzy lokalny profil `User` i wystawia sesyjne cookie.
+Wymagana polityka hasła:
 
-Do czasu potwierdzenia kodu konto nie otrzymuje dostępu do danych budżetowych. Ponowne wysłanie kodu unieważnia poprzedni kod.
+- od 12 do 128 znaków;
+- co najmniej jedna mała litera;
+- co najmniej jedna wielka litera;
+- co najmniej jedna cyfra;
+- co najmniej jeden znak specjalny.
 
-## Przechowywanie i sprawdzanie kodu
+Ochrona przed wyliczaniem adresów e-mail jest aktywna. Komunikat przy błędnym logowaniu nie ujawnia, czy konto o danym adresie istnieje.
 
-Kod ma sześć cyfr, jest ważny 10 minut i pozwala na maksymalnie 5 prób. Następny kod można wysłać najwcześniej po 60 sekundach.
+## Logowanie przez Google
 
-PostgreSQL nie przechowuje kodu w jawnej postaci. Backend zapisuje skrót HMAC-SHA-256 utworzony z kodu, identyfikatora próby i sekretu przechowywanego poza repozytorium. Takie rozwiązanie utrudnia odgadnięcie krótkiego kodu po uzyskaniu samej kopii bazy. Porównanie skrótów odbywa się w stałym czasie.
+Frontend używa oficjalnego okna Firebase `signInWithPopup` oraz wymusza wybór konta. Adres zweryfikowany przez Google nie wymaga dodatkowej wiadomości. Dostawca Google musi jeszcze zostać aktywowany w projekcie Firebase; jego ekran zgody wymaga publicznego adresu wsparcia.
 
-Tabela `registration_challenges` przechowuje również termin ważności, liczbę prób, czas dostępności ponownej wysyłki oraz informację o wykorzystaniu kodu. Wygasłe i wykorzystane rekordy są okresowo usuwane.
+Firebase może zgłosić, że adres istnieje już u innego dostawcy. Aplikacja nie scala kont automatycznie. Łączenie metod logowania zostanie wykonane dopiero po ponownym uwierzytelnieniu użytkownika.
 
-Wysyłkę wiadomości obsługuje osobny dostawca poczty. Proponowany jest Resend, a klucz API będzie przechowywany lokalnie w `.env` i docelowo w Google Secret Manager. Aplikacja zapisuje w logach wyłącznie techniczny identyfikator wysyłki, bez hasła i kodu.
+## Sesja i dostęp do danych
 
-## Logowanie e-mailem i hasłem
+Obecny frontend używa trwałości `browserLocalPersistence` z Firebase SDK. SDK przechowuje i automatycznie odświeża token użytkownika. Nasza aplikacja nie zapisuje tokenu ani hasła ręcznie w `localStorage`.
 
-1. Użytkownik wpisuje e-mail i hasło.
-2. Firebase Authentication sprawdza dane i zwraca krótkotrwały token ID.
-3. Frontend przesyła token do `POST /api/auth/session` razem z tokenem CSRF.
-4. Backend sprawdza podpis, odbiorcę, czas ważności i status weryfikacji adresu.
-5. Backend wystawia sesyjne cookie. Konto bez potwierdzonego adresu otrzymuje jedynie możliwość ponownego wysłania i wpisania kodu.
+Po uruchomieniu API każdy prywatny request będzie zawierał aktualny token ID Firebase. Backend:
 
-Komunikat przy błędnych danych jest neutralny i nie ujawnia, czy dany adres istnieje.
+1. zweryfikuje podpis, projekt, czas ważności i unieważnienie tokenu;
+2. sprawdzi `email_verified`;
+3. pobierze `uid` wyłącznie ze zweryfikowanego tokenu;
+4. nigdy nie przyjmie identyfikatora właściciela danych z formularza lub parametru użytkownika;
+5. doda warunek właściciela do każdego zapytania o rachunki, transakcje i raporty.
 
-## Rejestracja i logowanie przez Google
+Tożsamości użytkownika A nie można zmienić na użytkownika B przez modyfikację adresu URL lub treści żądania. Sama blokada tras w React poprawia obsługę interfejsu, ale właściwą granicą bezpieczeństwa będzie weryfikacja tokenu w API.
 
-1. Użytkownik wybiera „Kontynuuj z Google”.
-2. Firebase otwiera oficjalne okno Google i zwraca token ID.
-3. Backend sprawdza token i potwierdzony adres dostawcy.
-4. Przy pierwszym użyciu backend tworzy profil na podstawie imienia i nazwiska zwróconego przez Google.
-5. Jeżeli Google nie zwróci któregoś pola, aplikacja prosi o jego uzupełnienie przed utworzeniem profilu.
-6. Backend wystawia takie samo sesyjne cookie jak przy logowaniu hasłem.
+## Zastosowane zabezpieczenia
 
-Adres zweryfikowany przez Google nie wymaga dodatkowego kodu e-mail.
+- HTTPS na Firebase Hosting szyfruje dane podczas przesyłania;
+- Firebase Authentication zarządza hasłami i tokenami;
+- ochrona przed wyliczaniem adresów e-mail jest włączona;
+- polityka hasła jest wymuszana po stronie Firebase;
+- klucz przeglądarkowy Firebase przyjmuje żądania tylko z domen projektu oraz lokalnego środowiska;
+- Content Security Policy ogranicza skrypty, ramki i połączenia sieciowe;
+- niezweryfikowane konto nie przechodzi do chronionego pulpitu;
+- ponowna wysyłka wiadomości ma blokadę czasową w interfejsie;
+- wylogowanie usuwa lokalną sesję Firebase;
+- przyszłe dane PostgreSQL będą szyfrowane w spoczynku przez Google Cloud i oddzielone według właściciela w API.
 
-## Sesja
-
-Backend wykorzystuje Firebase Admin SDK do utworzenia podpisanego cookie sesyjnego ważnego przez siedem dni. Cookie ma ustawienia:
-
-- `HttpOnly`;
-- `Secure` w środowisku publicznym;
-- `SameSite=Lax`;
-- `Path=/`;
-- prefiks `__Host-` w środowisku publicznym.
-
-Żądania zmieniające dane przechodzą kontrolę nagłówka `Origin` i tokenu CSRF. Po wylogowaniu cookie jest usuwane. Zmiana hasła lub unieważnienie konta po stronie Firebase unieważnia aktywne sesje.
-
-## Zasady hasła i formularzy
-
-- docelowa polityka Firebase wymaga co najmniej 12 i najwyżej 128 znaków;
-- pole powtórzenia hasła jest sprawdzane przed utworzeniem konta;
-- formularz umożliwia wklejanie i współpracuje z menedżerami haseł;
-- hasło nie trafia do naszego backendu, bazy, analityki ani logów;
-- wysłanie i sprawdzanie kodu jest ograniczone według użytkownika, adresu i źródłowego IP;
-- odpowiedzi dla rejestracji, logowania i ponownej wysyłki nie ujawniają istnienia konta;
-- po pięciu błędnych kodach próba zostaje zablokowana;
-- ponowne uwierzytelnienie jest wymagane przed usunięciem konta lub eksportem wszystkich danych.
-
-## Łączenie dostawców
-
-Firebase może zgłosić, że ten sam adres istnieje już u innego dostawcy. Aplikacja nie scala takich kont automatycznie. Użytkownik najpierw loguje się dotychczasową metodą, a dopiero potem świadomie łączy konto Google lub hasło w ustawieniach profilu.
-
-## Rozdzielenie odpowiedzialności
-
-Firebase odpowiada za hasła, dostawcę Google, tokeny oraz stan `emailVerified`. NestJS odpowiada za kod rejestracyjny, wysyłkę wiadomości, sesję aplikacji, CSRF, profil użytkownika i kontrolę dostępu. PostgreSQL nie przechowuje haseł ani jawnych kodów.
+Żadnego systemu nie można uczciwie określić jako absolutnie bezpiecznego. Celem jest wielowarstwowa ochrona, mały zakres uprawnień i testy prób dostępu do danych innego użytkownika.
 
 ## Kryteria odbioru
 
-- formularz nie pozwala wysłać różnych haseł;
-- konto e-mail/hasło bez prawidłowego kodu nie ma dostępu do danych budżetowych;
-- kod wygasa po 10 minutach, ma limit 5 prób i jest jednorazowy;
-- ponowne wysłanie unieważnia poprzedni kod;
-- pierwsza poprawna rejestracja tworzy dokładnie jeden profil aplikacji;
-- kolejne logowanie tą samą tożsamością nie tworzy duplikatu;
-- wygasły, zmieniony albo przeznaczony dla innego projektu token Firebase jest odrzucany;
-- brak cookie blokuje wszystkie prywatne endpointy;
-- wylogowanie usuwa dostęp do endpointów prywatnych;
-- użytkownik A nie może pobrać profilu ani danych użytkownika B.
+- różne hasła blokują rejestrację;
+- słabe hasło jest odrzucane przez formularz i Firebase;
+- niezweryfikowany adres nie otwiera pulpitu;
+- poprawne logowanie przetrwa odświeżenie strony;
+- wylogowanie ponownie blokuje trasę prywatną;
+- reset hasła zwraca neutralny komunikat;
+- użytkownik A nie może pobrać ani zmienić danych użytkownika B;
+- zmieniony, wygasły albo przeznaczony dla innego projektu token zostaje odrzucony przez API.
 
-Źródła: [Firebase — logowanie hasłem](https://firebase.google.com/docs/auth/web/password-auth), [Firebase — Google Sign-In](https://firebase.google.com/docs/auth/web/google-signin), [Firebase — cookies sesyjne](https://firebase.google.com/docs/auth/admin/manage-cookies) i [Resend — integracja z Node.js](https://resend.com/docs/send-with-nodejs).
+Źródła: [Firebase — logowanie hasłem](https://firebase.google.com/docs/auth/web/password-auth), [Firebase — zarządzanie użytkownikami](https://firebase.google.com/docs/auth/web/manage-users), [Firebase — Google Sign-In](https://firebase.google.com/docs/auth/web/google-signin), [Firebase — lista kontrolna bezpieczeństwa](https://firebase.google.com/support/guides/security-checklist).

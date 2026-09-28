@@ -17,8 +17,20 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
-import { FormEvent, useState } from "react";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  createUserWithEmailAndPassword,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import { FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./AuthContext";
+import { auth, authPersistenceReady, googleProvider } from "./firebase";
 
 const transactions = [
   { merchant: "Biedronka", detail: "Zakupy spożywcze", date: "Dzisiaj, 18:42", category: "Żywność", amount: "−126,48 zł", icon: "B" },
@@ -55,21 +67,129 @@ function Brand() {
   );
 }
 
+const passwordRules = [
+  { test: (value: string) => value.length >= 12, message: "co najmniej 12 znaków" },
+  { test: (value: string) => /[a-ząćęłńóśźż]/u.test(value), message: "mała litera" },
+  { test: (value: string) => /[A-ZĄĆĘŁŃÓŚŹŻ]/u.test(value), message: "wielka litera" },
+  { test: (value: string) => /\d/u.test(value), message: "cyfra" },
+  { test: (value: string) => /[^\p{L}\p{N}\s]/u.test(value), message: "znak specjalny" },
+];
+
+function validatePassword(password: string) {
+  return passwordRules.filter((rule) => !rule.test(password)).map((rule) => rule.message);
+}
+
+function authErrorMessage(error: unknown, action: "login" | "register" | "google" | "reset") {
+  const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+
+  if (code === "auth/popup-closed-by-user") return "Okno logowania Google zostało zamknięte.";
+  if (code === "auth/popup-blocked") return "Przeglądarka zablokowała okno logowania Google.";
+  if (code === "auth/too-many-requests") return "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.";
+  if (code === "auth/network-request-failed") return "Nie udało się połączyć z usługą logowania.";
+  if (code === "auth/weak-password") return "Hasło nie spełnia wymagań bezpieczeństwa.";
+
+  const messages = {
+    login: "Nieprawidłowy e-mail lub hasło.",
+    register: "Nie udało się utworzyć konta. Sprawdź dane lub użyj innego adresu.",
+    google: "Nie udało się zalogować przez Google.",
+    reset: "Jeżeli konto istnieje, wysłaliśmy wiadomość do zmiany hasła.",
+  };
+  return messages[action];
+}
+
+function LoadingScreen() {
+  return <main className="route-loading" aria-live="polite">Sprawdzamy sesję…</main>;
+}
+
+function PublicOnly({ children }: { children: ReactNode }) {
+  const { loading, user } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (user?.emailVerified) return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+function RequireVerifiedUser({ children }: { children: ReactNode }) {
+  const { loading, user } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user.emailVerified) return <Navigate to="/potwierdz-email" replace />;
+  return children;
+}
+
 function AuthLayout({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
   const isRegister = mode === "register";
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
+  const [pending, setPending] = useState(false);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget as HTMLFormElement);
-    if (isRegister && form.get("password") !== form.get("confirmPassword")) {
-      setFormError("Hasła muszą być takie same.");
-      return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+
+    if (isRegister) {
+      const missingRules = validatePassword(password);
+      if (missingRules.length > 0) {
+        setFormError(`Hasło musi zawierać: ${missingRules.join(", ")}.`);
+        return;
+      }
+      if (password !== form.get("confirmPassword")) {
+        setFormError("Hasła muszą być takie same.");
+        return;
+      }
     }
+
+    setPending(true);
     setFormError("");
-    navigate(isRegister ? "/potwierdz-kod" : "/dashboard");
+
+    try {
+      await authPersistenceReady;
+      if (isRegister) {
+        const firstName = String(form.get("firstName") ?? "").trim();
+        const lastName = String(form.get("lastName") ?? "").trim();
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const displayName = `${firstName} ${lastName}`.trim();
+        let verificationSent = true;
+        try {
+          await updateProfile(credential.user, { displayName });
+        } catch {
+          // Brak nazwy profilu nie może zablokować weryfikacji nowego konta.
+        }
+        try {
+          await sendEmailVerification(credential.user, {
+            url: `${window.location.origin}/potwierdz-email`,
+          });
+        } catch {
+          verificationSent = false;
+        }
+        navigate("/potwierdz-email", { replace: true, state: { verificationSent } });
+      } else {
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        navigate(credential.user.emailVerified ? "/dashboard" : "/potwierdz-email", { replace: true });
+      }
+    } catch (error) {
+      setFormError(authErrorMessage(error, isRegister ? "register" : "login"));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function continueWithGoogle() {
+    setPending(true);
+    setFormError("");
+    try {
+      await authPersistenceReady;
+      await signInWithPopup(auth, googleProvider);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setFormError(authErrorMessage(error, "google"));
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -100,7 +220,7 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
             <p>{isRegister ? "Zacznij prowadzić swój budżet w kilka minut." : "Wprowadź dane, aby przejść do swojego budżetu."}</p>
           </header>
 
-          <button className="google-button" type="button" onClick={() => navigate("/dashboard")}>
+          <button className="google-button" type="button" onClick={continueWithGoogle} disabled={pending}>
             <GoogleMark />
             Kontynuuj z Google
           </button>
@@ -110,21 +230,23 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
           <form onSubmit={submit}>
             {isRegister && (
               <div className="form-columns">
-                <label>Imię<input name="firstName" placeholder="Jan" autoComplete="given-name" required /></label>
-                <label>Nazwisko<input name="lastName" placeholder="Kowalski" autoComplete="family-name" required /></label>
+                <label>Imię<input name="firstName" placeholder="Jan" autoComplete="given-name" maxLength={80} required /></label>
+                <label>Nazwisko<input name="lastName" placeholder="Kowalski" autoComplete="family-name" maxLength={100} required /></label>
               </div>
             )}
-            <label>Adres e-mail<input name="email" type="email" placeholder="jan.kowalski@email.pl" autoComplete="email" required /></label>
+            <label>Adres e-mail<input name="email" type="email" placeholder="jan.kowalski@email.pl" autoComplete="email" maxLength={320} required /></label>
             <label>
-              <span className="label-row">Hasło {!isRegister && <a href="#reset">Nie pamiętam hasła</a>}</span>
+              <span className="label-row">Hasło {!isRegister && <Link to="/reset-hasla">Nie pamiętam hasła</Link>}</span>
               <span className="password-field">
-                <input name="password" type={showPassword ? "text" : "password"} placeholder={isRegister ? "Minimum 12 znaków" : "Wpisz swoje hasło"} autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} required />
+                <input name="password" type={showPassword ? "text" : "password"} placeholder={isRegister ? "Minimum 12 znaków" : "Wpisz swoje hasło"} autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} maxLength={128} required />
                 <button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Ukryj" : "Pokaż"}</button>
               </span>
             </label>
-            {isRegister && <label>Powtórz hasło<input name="confirmPassword" type="password" placeholder="Wpisz hasło ponownie" autoComplete="new-password" minLength={12} required /></label>}
+            {isRegister && <label>Powtórz hasło<input name="confirmPassword" type="password" placeholder="Wpisz hasło ponownie" autoComplete="new-password" minLength={12} maxLength={128} required /></label>}
             {formError && <p className="form-error" role="alert">{formError}</p>}
-            <button className="primary-button" type="submit">{isRegister ? "Załóż konto" : "Zaloguj się"}</button>
+            <button className="primary-button" type="submit" disabled={pending}>
+              {pending ? "Proszę czekać…" : isRegister ? "Załóż konto" : "Zaloguj się"}
+            </button>
           </form>
 
           <p className="auth-switch">
@@ -138,8 +260,73 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
   );
 }
 
-function VerifyCode() {
+function VerifyEmail() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { loading, user } = useAuth();
+  const initialSendFailed = (location.state as { verificationSent?: boolean } | null)?.verificationSent === false;
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(
+    initialSendFailed
+      ? "Pierwsza wiadomość nie została wysłana. Użyj przycisku ponownej wysyłki."
+      : "",
+  );
+  const [pending, setPending] = useState(false);
+  const [cooldown, setCooldown] = useState(initialSendFailed ? 0 : 60);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (!loading && !user) navigate("/login", { replace: true });
+    if (user?.emailVerified) navigate("/dashboard", { replace: true });
+  }, [loading, navigate, user]);
+
+  async function checkVerification() {
+    if (!user) return;
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      await reload(user);
+      if (auth.currentUser?.emailVerified) {
+        navigate("/dashboard", { replace: true });
+      } else {
+        setError("Adres nie został jeszcze potwierdzony. Otwórz link z wiadomości e-mail.");
+      }
+    } catch {
+      setError("Nie udało się odświeżyć stanu konta. Spróbuj ponownie.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resendVerification() {
+    if (!user || cooldown > 0) return;
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      await sendEmailVerification(user, { url: `${window.location.origin}/potwierdz-email` });
+      setCooldown(60);
+      setMessage("Nowa wiadomość została wysłana.");
+    } catch (sendError) {
+      setError(authErrorMessage(sendError, "register"));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function changeAccount() {
+    await signOut(auth);
+    navigate("/login", { replace: true });
+  }
+
+  if (loading || !user) return <LoadingScreen />;
+
   return (
     <main className="code-page">
       <div className="code-brand"><Brand /></div>
@@ -147,13 +334,60 @@ function VerifyCode() {
         <span className="mail-symbol">@</span>
         <p className="section-kicker">POTWIERDŹ ADRES</p>
         <h1>Sprawdź swoją skrzynkę</h1>
-        <p>Wysłaliśmy sześciocyfrowy kod na <strong>jan.kowalski@email.pl</strong>.</p>
-        <div className="code-inputs" aria-label="Kod potwierdzający">
-          {[1, 2, 3, 4, 5, 6].map((item) => <input key={item} inputMode="numeric" maxLength={1} aria-label={`Cyfra ${item}`} />)}
-        </div>
-        <button className="primary-button" type="button" onClick={() => navigate("/dashboard")}>Potwierdź konto</button>
-        <p className="resend">Kod nie dotarł? <button type="button">Wyślij ponownie za 00:42</button></p>
-        <Link className="back-link" to="/register">← Wróć do rejestracji</Link>
+        <p>Wysłaliśmy bezpieczny link weryfikacyjny na <strong>{user.email}</strong>.</p>
+        <p className="verification-help">Kliknij link w wiadomości, a następnie wróć tutaj. Dostęp do danych budżetowych pozostaje zablokowany do chwili potwierdzenia adresu.</p>
+        {message && <p className="form-success" role="status">{message}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary-button" type="button" onClick={checkVerification} disabled={pending}>Już potwierdziłem adres</button>
+        <p className="resend">
+          Wiadomość nie dotarła?{" "}
+          <button type="button" onClick={resendVerification} disabled={pending || cooldown > 0}>
+            {cooldown > 0 ? `Wyślij ponownie za 00:${String(cooldown).padStart(2, "0")}` : "Wyślij ponownie"}
+          </button>
+        </p>
+        <button className="back-link link-button" type="button" onClick={changeAccount}>← Użyj innego konta</button>
+      </section>
+    </main>
+  );
+}
+
+function ResetPassword() {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` });
+      setMessage("Jeżeli konto istnieje, wysłaliśmy wiadomość do zmiany hasła.");
+    } catch (resetError) {
+      const result = authErrorMessage(resetError, "reset");
+      if (result.includes("Jeżeli konto istnieje")) setMessage(result);
+      else setError(result);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className="code-page">
+      <div className="code-brand"><Brand /></div>
+      <section className="code-card reset-card">
+        <p className="section-kicker">ODZYSKIWANIE KONTA</p>
+        <h1>Ustaw nowe hasło</h1>
+        <p>Podaj adres użyty podczas rejestracji.</p>
+        <form onSubmit={submit}>
+          <label>Adres e-mail<input name="email" type="email" autoComplete="email" maxLength={320} required /></label>
+          {message && <p className="form-success" role="status">{message}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="primary-button" type="submit" disabled={pending}>{pending ? "Wysyłanie…" : "Wyślij wiadomość"}</button>
+        </form>
+        <Link className="back-link" to="/login">← Wróć do logowania</Link>
       </section>
     </main>
   );
@@ -170,6 +404,20 @@ const navItems = [
 ] as const;
 
 function Sidebar({ open, close }: { open: boolean; close: () => void }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const displayName = user?.displayName?.trim() || "Użytkownik";
+  const initials = displayName
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "U";
+
+  async function logout() {
+    await signOut(auth);
+    navigate("/login", { replace: true });
+  }
+
   return (
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
       <div className="sidebar-head"><Brand /><button className="sidebar-close" onClick={close} aria-label="Zamknij menu"><X /></button></div>
@@ -183,9 +431,9 @@ function Sidebar({ open, close }: { open: boolean; close: () => void }) {
         <button><CircleHelp size={19} /><span>Pomoc</span></button>
         <button><Settings size={19} /><span>Ustawienia</span></button>
         <div className="profile-mini">
-          <span className="avatar">JK</span>
-          <div><strong>Jan Kowalski</strong><small>jan.kowalski@email.pl</small></div>
-          <LogOut size={18} />
+          <span className="avatar">{initials}</span>
+          <div><strong>{displayName}</strong><small>{user?.email}</small></div>
+          <button className="logout-button" type="button" onClick={logout} aria-label="Wyloguj się"><LogOut size={18} /></button>
         </div>
       </div>
     </aside>
@@ -209,6 +457,8 @@ function TrendChart() {
 
 function Dashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useAuth();
+  const firstName = user?.displayName?.trim().split(/\s+/u)[0] || "Użytkowniku";
   return (
     <div className="app-shell">
       <Sidebar open={menuOpen} close={() => setMenuOpen(false)} />
@@ -216,7 +466,7 @@ function Dashboard() {
       <main className="dashboard">
         <header className="dashboard-topbar">
           <button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu"><Menu /></button>
-          <div><p className="today">Niedziela, 27 września</p><h1>Dzień dobry, Jan</h1></div>
+          <div><p className="today">Niedziela, 27 września</p><h1>Dzień dobry, {firstName}</h1></div>
           <div className="top-actions">
             <button className="month-button">Wrzesień 2026 <ChevronDown size={16} /></button>
             <button className="outline-button"><FileUp size={17} /> Importuj</button>
@@ -283,10 +533,12 @@ function Dashboard() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<AuthLayout mode="login" />} />
-      <Route path="/register" element={<AuthLayout mode="register" />} />
-      <Route path="/potwierdz-kod" element={<VerifyCode />} />
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/login" element={<PublicOnly><AuthLayout mode="login" /></PublicOnly>} />
+      <Route path="/register" element={<PublicOnly><AuthLayout mode="register" /></PublicOnly>} />
+      <Route path="/reset-hasla" element={<PublicOnly><ResetPassword /></PublicOnly>} />
+      <Route path="/potwierdz-email" element={<VerifyEmail />} />
+      <Route path="/potwierdz-kod" element={<Navigate to="/potwierdz-email" replace />} />
+      <Route path="/dashboard" element={<RequireVerifiedUser><Dashboard /></RequireVerifiedUser>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

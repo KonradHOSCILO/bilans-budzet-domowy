@@ -1,22 +1,18 @@
 # Projekt bazy danych
 
-Aktualizacja: 2026-09-27.
+Aktualizacja: 2026-09-28.
 
 ## Założenia
 
 Baza aplikacji działa w PostgreSQL. Lokalnie będzie uruchamiana w kontenerze, a wersja demonstracyjna użyje Cloud SQL for PostgreSQL. Prisma odpowiada za jawny schemat, migracje i bezpieczne budowanie zapytań.
 
-Firebase Authentication przechowuje hasła i dane uwierzytelniające. Baza aplikacji zapisuje identyfikator `firebaseUid`, adres e-mail, imię, nazwisko oraz czas potwierdzenia adresu. Nie przechowujemy haseł, tokenów Firebase ani kodów rejestracyjnych w jawnej postaci.
+Firebase Authentication przechowuje hasła i dane uwierzytelniające. Baza aplikacji zapisuje identyfikator `firebaseUid`, adres e-mail, imię, nazwisko oraz czas potwierdzenia adresu. Nie przechowujemy haseł, tokenów Firebase ani danych jednorazowych linków weryfikacyjnych.
 
 ## Główne encje
 
 ### User
 
-Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po potwierdzeniu kodu e-mail albo po pierwszym poprawnym logowaniu przez Google. Imię i nazwisko są osobnymi polami, ponieważ są wymagane w formularzu rejestracji i mogą być niezależnie wyświetlane lub zmieniane.
-
-### RegistrationChallenge
-
-Tymczasowy stan rejestracji e-mail/hasło. Zawiera dane profilu, czas ważności, limit prób i HMAC kodu. Unikalny `firebaseUid` pozwala utrzymać tylko jedną aktywną próbę dla konta, a ponowna wysyłka zastępuje poprzedni kod. Wygasłe i wykorzystane rekordy są usuwane zadaniem porządkowym.
+Lokalny profil połączony z kontem Firebase przez unikalny `firebaseUid`. Rekord powstaje po potwierdzeniu adresu e-mail albo po pierwszym poprawnym logowaniu przez Google. Imię i nazwisko są osobnymi polami, ponieważ są wymagane w formularzu rejestracji i mogą być niezależnie wyświetlane lub zmieniane.
 
 ### Account
 
@@ -69,6 +65,6 @@ Każda zmiana struktury bazy powstaje jako migracja Prisma i trafia do Git. Skry
 - możliwość użycia tego samego odcisku na innym rachunku;
 - unikalny limit kategorii w danym miesiącu;
 - poprawne usunięcie danych domenowych po usunięciu użytkownika;
-- odrzucenie wygasłego, zużytego i przekraczającego limit prób kodu rejestracyjnego;
-- zastąpienie poprzedniego kodu podczas ponownej wysyłki;
+- odrzucenie tokenu użytkownika bez potwierdzonego adresu e-mail;
+- odrzucenie tokenu wygasłego, zmienionego lub wystawionego dla innego projektu;
 - zachowanie dokładności kwot i sum.
