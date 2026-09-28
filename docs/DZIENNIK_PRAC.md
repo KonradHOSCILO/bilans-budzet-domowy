@@ -165,3 +165,25 @@ Cała aplikacja ma działać w jednym projekcie Google Cloud. Firebase Hosting z
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Opublikuj frontend w Google Cloud`.
+
+## 2026-09-28 — analiza wymagań uczelni
+
+### Zmiany
+
+- przeanalizowano przekazane zasady pisania prac dyplomowych;
+- oddzielono formalne wymagania uczelni od decyzji projektowych;
+- potwierdzono brak wymagania własnej domeny, całodobowego hostingu i konkretnej chmury;
+- zapisano obowiązek celu inżynierskiego, opisu rozwiązania i schematu blokowego;
+- przygotowano listę materiałów potrzebnych do demonstracji i przekazania kodu.
+
+### Powód
+
+Projekt powinien spełniać rzeczywiste kryteria pracy inżynierskiej bez ponoszenia kosztów za elementy, których regulamin nie wymaga. Publiczny adres pozostaje wygodnym sposobem prezentacji, a możliwość lokalnego uruchomienia zabezpiecza obronę przed awarią internetu.
+
+### Sprawdzenie
+
+Przeczytano wszystkie 15 stron dokumentu oraz wizualnie sprawdzono strony dotyczące charakteru pracy informatycznej i dołączenia kodu źródłowego.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Opisz wymagania uczelni dla aplikacji`.
