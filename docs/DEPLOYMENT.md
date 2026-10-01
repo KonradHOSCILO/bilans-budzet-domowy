@@ -93,6 +93,7 @@ Na 2026-09-28:
 - włączono Firebase Authentication oraz metodę e-mail/hasło;
 - wyłączono logowanie bezhasłowym linkiem e-mail po doprecyzowaniu wymagań;
 - podłączono rejestrację, logowanie, reset hasła i potwierdzanie adresu jednorazowym linkiem Firebase;
+- wdrożono własny handler wiadomości pod `/akcja-konta`; ustawienie go jako adresu akcji w szablonach Firebase pozostaje do wyjaśnienia, ponieważ panel nie zachował zmiany, a API zwróciło `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`;
 - włączono wymuszaną politykę silnych haseł i ochronę przed wyliczaniem adresów;
 - ograniczono klucz przeglądarkowy do domen projektu i środowiska lokalnego;
 - jedyną metodą logowania jest e-mail i hasło; niewykorzystywany Google Sign-In usunięto z interfejsu;

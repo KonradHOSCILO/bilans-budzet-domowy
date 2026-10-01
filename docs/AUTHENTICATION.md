@@ -18,6 +18,8 @@ Hasło nigdy nie trafia do naszego API ani PostgreSQL. Formularz przekazuje je b
 
 Firebase bez dodatkowego dostawcy poczty obsługuje weryfikację przez jednorazowy link. Wiadomość jest wysyłana przez Firebase z adresu projektu `noreply@budzetdomowy-509911.firebaseapp.com` i wyświetla nazwę nadawcy „Bilans”. Nie trzeba utrzymywać skrzynki ani przechowywać hasła SMTP.
 
+Adres akcji w szablonach Firebase wskazuje na `/akcja-konta` w naszej aplikacji. Widok sprawdza jednorazowy `oobCode` przez Firebase SDK i obsługuje potwierdzenie adresu, ustawienie nowego hasła oraz przywrócenie poprzedniego adresu. Kod z linku nie jest zapisywany w bazie ani w pamięci trwałej aplikacji. Dzięki własnemu handlerowi użytkownik pozostaje w spójnym interfejsie „Bilansu” zamiast przechodzić na domyślną stronę Firebase.
+
 Własny sześciocyfrowy kod wymagałby backendu, dostawcy poczty, bezpiecznego sekretu HMAC, limitów prób, blokowania ponownej wysyłki i ochrony przed automatycznym zakładaniem kont. Na obecnym etapie zwiększałby powierzchnię ataku bez poprawy funkcji aplikacji budżetowej. Można go dodać później, jeśli stanie się wymaganiem formalnym.
 
 ## Rejestracja e-mailem i hasłem
@@ -75,6 +77,8 @@ Tożsamości użytkownika A nie można zmienić na użytkownika B przez modyfika
 - poprawne logowanie przetrwa odświeżenie strony;
 - wylogowanie ponownie blokuje trasę prywatną;
 - reset hasła zwraca neutralny komunikat;
+- link resetu i weryfikacji otwiera własny handler pod domeną aplikacji;
+- wykorzystany, niepełny albo wygasły kod pokazuje błąd i nie zmienia konta;
 - użytkownik A nie może pobrać ani zmienić danych użytkownika B;
 - zmieniony, wygasły albo przeznaczony dla innego projektu token zostaje odrzucony przez API.
 

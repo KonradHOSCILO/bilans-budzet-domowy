@@ -12,11 +12,15 @@ Projekt wykorzystuje wnioski funkcjonalne z Kontomierza: stałą nawigację, szy
 
 ### Logowanie
 
-Ekran zawiera logowanie przez e-mail i hasło. Lewa część przedstawia krótki opis wartości aplikacji i małe podsumowanie finansowe. Formularz pozostaje prosty i nie zawiera elementów marketingowych niezwiązanych z zadaniem.
+Ekran zawiera logowanie przez e-mail i hasło. Lewą część zajmuje wykres wydatków z sześciu miesięcy oraz trzy konkretne wartości: wpływy, wydatki i odłożona kwota. Zrezygnowano z marketingowego nagłówka i opisu, aby ekran przypominał narzędzie finansowe, a nie szablon strony promocyjnej.
 
 ### Rejestracja
 
 Formularz zawiera imię, nazwisko, e-mail, hasło i powtórzenie hasła. Po rejestracji użytkownik przechodzi do ekranu potwierdzenia adresu przez jednorazowy link Firebase.
+
+### Obsługa konta
+
+Prośba o reset hasła, oczekiwanie na potwierdzenie adresu oraz strona otwierana z wiadomości używają tego samego dwukolumnowego układu co logowanie. Własna trasa `/akcja-konta` zastępuje domyślny ekran Firebase dla resetu hasła i weryfikacji e-maila.
 
 ### Pulpit
 

@@ -251,3 +251,30 @@ Google Sign-In nie był aktywny w projekcie i nie jest potrzebny w zakresie prac
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Usuń Google Sign-In i cache starego widoku`.
+
+## 2026-09-28 — wspólny wygląd ekranów konta
+
+### Zmiany
+
+- zastąpiono tekstowy panel promocyjny na logowaniu dużym wykresem wydatków z sześciu miesięcy;
+- dodano pod wykresem wartości wpływów, wydatków i oszczędności;
+- przeniesiono oczekiwanie na weryfikację oraz prośbę o reset hasła do wspólnego układu ekranów konta;
+- dodano własną trasę `/akcja-konta` obsługującą kody `resetPassword`, `verifyEmail` i `recoverEmail`;
+- przygotowano własny handler dla wiadomości Firebase; próba zmiany wspólnego adresu akcji w panelu nie została zapisana, a API odrzuciło zmianę błędem `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`;
+- dodano komunikaty dla kodów niepełnych, wykorzystanych i wygasłych.
+
+### Powód
+
+Domyślny handler Firebase był osobną stroną należącą do usługi i dlatego nie dziedziczył stylów aplikacji. Własny handler pozwala zachować jednolity wygląd całego procesu konta, nadal powierzając Firebase weryfikację jednorazowych kodów i zmianę hasła.
+
+### Sprawdzenie
+
+- produkcyjny frontend zbudowano bez błędów;
+- lokalnie sprawdzono logowanie, prośbę o reset oraz obsługę nieprawidłowego kodu;
+- publiczna trasa `/akcja-konta` jest dostępna przez regułę SPA Firebase Hosting;
+- konfiguracja Firebase nadal zwraca domyślny `callbackUri`; do czasu wyjaśnienia ograniczenia nowe wiadomości nadal otwierają domyślny ekran usługi;
+- nagłówki bezpieczeństwa i zasady cache pozostały aktywne.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Ujednolić ekrany konta i dodać własny handler`.

@@ -18,6 +18,9 @@ import {
   X,
 } from "lucide-react";
 import {
+  applyActionCode,
+  checkActionCode,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   reload,
   sendEmailVerification,
@@ -25,8 +28,9 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  verifyPasswordResetCode,
 } from "firebase/auth";
-import { FormEvent, type ReactNode, useEffect, useState } from "react";
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { auth, authPersistenceReady } from "./firebase";
@@ -52,6 +56,55 @@ function Brand() {
       <span className="brand-mark"><span /></span>
       <span>bilans</span>
     </Link>
+  );
+}
+
+function AuthAside() {
+  return (
+    <aside className="auth-aside">
+      <Brand />
+      <section className="aside-report" aria-label="Przykładowa analiza miesięcznych wydatków">
+        <header className="aside-report-head">
+          <div><span>Wydatki w czasie</span><small>OSTATNIE 6 MIESIĘCY</small></div>
+          <strong>4 780,26 zł</strong>
+        </header>
+        <div className="aside-delta"><b>−6,8%</b><span>względem sierpnia</span></div>
+        <div className="aside-chart">
+          <div className="aside-scale"><span>6 tys.</span><span>4 tys.</span><span>2 tys.</span><span>0</span></div>
+          <svg viewBox="0 0 560 230" role="img" aria-label="Wykres wydatków od kwietnia do września">
+            <defs>
+              <linearGradient id="authChartFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#9dc7b9" stopOpacity=".42" />
+                <stop offset="100%" stopColor="#9dc7b9" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <g className="aside-grid"><line x1="0" y1="15" x2="560" y2="15"/><line x1="0" y1="75" x2="560" y2="75"/><line x1="0" y1="135" x2="560" y2="135"/><line x1="0" y1="195" x2="560" y2="195"/></g>
+            <path className="aside-area" d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76 L560 195 L0 195 Z" />
+            <path className="aside-line" d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76" />
+            {[[0,142],[112,104],[224,121],[336,72],[448,111],[560,76]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="4" />)}
+          </svg>
+          <div className="aside-months"><span>KWI</span><span>MAJ</span><span>CZE</span><span>LIP</span><span>SIE</span><span>WRZ</span></div>
+        </div>
+        <footer className="aside-report-foot">
+          <div><span>Wpływy</span><strong>8 450 zł</strong></div>
+          <div><span>Wydatki</span><strong>4 780 zł</strong></div>
+          <div><span>Odłożone</span><strong>1 240 zł</strong></div>
+        </footer>
+      </section>
+      <p className="auth-note">Przykładowe dane · wrzesień 2026</p>
+    </aside>
+  );
+}
+
+function AuthPage({ children }: { children: ReactNode }) {
+  return (
+    <main className="auth-shell">
+      <AuthAside />
+      <section className="auth-content">
+        <div className="auth-mobile-brand"><Brand /></div>
+        {children}
+      </section>
+    </main>
   );
 }
 
@@ -164,26 +217,7 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <main className="auth-shell">
-      <aside className="auth-aside">
-        <Brand />
-        <div className="auth-message">
-          <p className="eyebrow">Twój budżet w jednym miejscu</p>
-          <h1>Więcej kontroli.<br />Mniej arkuszy.</h1>
-          <p>Importuj historię z banku, planuj miesiąc i sprawdzaj, dokąd trafiają Twoje pieniądze.</p>
-        </div>
-        <div className="auth-preview" aria-hidden="true">
-          <div className="preview-heading"><span>Wrzesień</span><strong>18 620 zł</strong></div>
-          <div className="preview-rule" />
-          <div className="preview-row"><span>Wpływy</span><b>8 450 zł</b></div>
-          <div className="preview-row"><span>Wydatki</span><b>4 780 zł</b></div>
-          <div className="preview-bars"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-        </div>
-        <p className="auth-note">Dane finansowe pozostają widoczne tylko dla Ciebie.</p>
-      </aside>
-
-      <section className="auth-content">
-        <div className="auth-mobile-brand"><Brand /></div>
+    <AuthPage>
         <div className="auth-card">
           <header>
             <p className="section-kicker">{isRegister ? "NOWE KONTO" : "WITAJ PONOWNIE"}</p>
@@ -219,8 +253,7 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
           </p>
           {isRegister && <p className="legal">Tworząc konto, akceptujesz regulamin i politykę prywatności.</p>}
         </div>
-      </section>
-    </main>
+    </AuthPage>
   );
 }
 
@@ -292,9 +325,8 @@ function VerifyEmail() {
   if (loading || !user) return <LoadingScreen />;
 
   return (
-    <main className="code-page">
-      <div className="code-brand"><Brand /></div>
-      <section className="code-card">
+    <AuthPage>
+      <section className="auth-card utility-card">
         <span className="mail-symbol">@</span>
         <p className="section-kicker">POTWIERDŹ ADRES</p>
         <h1>Sprawdź swoją skrzynkę</h1>
@@ -311,7 +343,7 @@ function VerifyEmail() {
         </p>
         <button className="back-link link-button" type="button" onClick={changeAccount}>← Użyj innego konta</button>
       </section>
-    </main>
+    </AuthPage>
   );
 }
 
@@ -339,9 +371,8 @@ function ResetPassword() {
   }
 
   return (
-    <main className="code-page">
-      <div className="code-brand"><Brand /></div>
-      <section className="code-card reset-card">
+    <AuthPage>
+      <section className="auth-card utility-card reset-card">
         <p className="section-kicker">ODZYSKIWANIE KONTA</p>
         <h1>Ustaw nowe hasło</h1>
         <p>Podaj adres użyty podczas rejestracji.</p>
@@ -353,7 +384,140 @@ function ResetPassword() {
         </form>
         <Link className="back-link" to="/login">← Wróć do logowania</Link>
       </section>
-    </main>
+    </AuthPage>
+  );
+}
+
+type EmailActionState = "loading" | "reset" | "success" | "error";
+
+function EmailAction() {
+  const location = useLocation();
+  const actionStarted = useRef(false);
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("mode");
+  const actionCode = params.get("oobCode");
+  const [state, setState] = useState<EmailActionState>("loading");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("Sprawdzamy poprawność linku…");
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (actionStarted.current) return;
+    actionStarted.current = true;
+
+    async function handleAction() {
+      if (!actionCode) {
+        setMessage("Link jest niepełny. Poproś o wysłanie nowej wiadomości.");
+        setState("error");
+        return;
+      }
+
+      try {
+        if (mode === "resetPassword") {
+          setEmail(await verifyPasswordResetCode(auth, actionCode));
+          setMessage("");
+          setState("reset");
+          return;
+        }
+
+        if (mode === "verifyEmail") {
+          await applyActionCode(auth, actionCode);
+          if (auth.currentUser) await reload(auth.currentUser);
+          setMessage("Adres e-mail został potwierdzony. Możesz wrócić do aplikacji.");
+          setState("success");
+          return;
+        }
+
+        if (mode === "recoverEmail") {
+          const info = await checkActionCode(auth, actionCode);
+          await applyActionCode(auth, actionCode);
+          setEmail(info.data.email ?? "");
+          setMessage("Poprzedni adres e-mail konta został przywrócony.");
+          setState("success");
+          return;
+        }
+
+        setMessage("Ten rodzaj operacji nie jest obsługiwany.");
+        setState("error");
+      } catch {
+        setMessage("Link jest nieprawidłowy, wygasł albo został już wykorzystany.");
+        setState("error");
+      }
+    }
+
+    void handleAction();
+  }, [actionCode, mode]);
+
+  async function savePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!actionCode) return;
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const repeatedPassword = String(form.get("confirmPassword") ?? "");
+    const missingRules = validatePassword(password);
+
+    if (missingRules.length > 0) {
+      setMessage(`Hasło musi zawierać: ${missingRules.join(", ")}.`);
+      return;
+    }
+    if (password !== repeatedPassword) {
+      setMessage("Hasła muszą być takie same.");
+      return;
+    }
+
+    setPending(true);
+    setMessage("");
+    try {
+      await confirmPasswordReset(auth, actionCode, password);
+      setMessage("Hasło zostało zmienione. Możesz się teraz zalogować.");
+      setState("success");
+    } catch {
+      setMessage("Nie udało się zmienić hasła. Link mógł wygasnąć lub zostać już wykorzystany.");
+      setState("error");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const title = mode === "resetPassword" ? "Ustaw nowe hasło" : mode === "recoverEmail" ? "Przywracanie adresu" : "Potwierdzenie adresu";
+
+  return (
+    <AuthPage>
+      <section className="auth-card utility-card action-card">
+        <span className="mail-symbol">{mode === "resetPassword" ? "••" : "@"}</span>
+        <p className="section-kicker">BEZPIECZEŃSTWO KONTA</p>
+        <h1>{title}</h1>
+
+        {state === "loading" && <p className="action-message" role="status">{message}</p>}
+
+        {state === "reset" && (
+          <form onSubmit={savePassword}>
+            <p className="action-account">Konto: <strong>{email}</strong></p>
+            <label>Nowe hasło<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+            <label>Powtórz nowe hasło<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+            {message && <p className="form-error" role="alert">{message}</p>}
+            <button className="primary-button" type="submit" disabled={pending}>{pending ? "Zapisywanie…" : "Zapisz nowe hasło"}</button>
+          </form>
+        )}
+
+        {state === "success" && (
+          <>
+            <p className="form-success action-result" role="status">{message}</p>
+            {email && mode === "recoverEmail" && <p className="action-account">Przywrócony adres: <strong>{email}</strong></p>}
+            <Link className="primary-button button-link" to="/login">Przejdź do logowania</Link>
+          </>
+        )}
+
+        {state === "error" && (
+          <>
+            <p className="form-error action-result" role="alert">{message}</p>
+            <Link className="primary-button button-link" to={mode === "resetPassword" ? "/reset-hasla" : "/login"}>
+              {mode === "resetPassword" ? "Wyślij nowy link" : "Wróć do logowania"}
+            </Link>
+          </>
+        )}
+      </section>
+    </AuthPage>
   );
 }
 
@@ -500,6 +664,7 @@ export default function App() {
       <Route path="/login" element={<PublicOnly><AuthLayout mode="login" /></PublicOnly>} />
       <Route path="/register" element={<PublicOnly><AuthLayout mode="register" /></PublicOnly>} />
       <Route path="/reset-hasla" element={<PublicOnly><ResetPassword /></PublicOnly>} />
+      <Route path="/akcja-konta" element={<EmailAction />} />
       <Route path="/potwierdz-email" element={<VerifyEmail />} />
       <Route path="/potwierdz-kod" element={<Navigate to="/potwierdz-email" replace />} />
       <Route path="/dashboard" element={<RequireVerifiedUser><Dashboard /></RequireVerifiedUser>} />
