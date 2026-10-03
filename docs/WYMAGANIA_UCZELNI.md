@@ -70,4 +70,4 @@ Publiczna wersja może korzystać z darmowych limitów i uruchamiać backend dop
 
 ## Decyzja dotycząca hostingu
 
-Nie kupujemy domeny na obecnym etapie. Adres `https://budzetdomowy-509911.web.app` spełnia potrzeby demonstracji i zapewnia HTTPS. Frontend pozostaje w Firebase Hosting, backend zostanie uruchomiony w Cloud Run z zerową liczbą instancji w spoczynku, a Cloud SQL zostanie uruchomiony dopiero wtedy, gdy API będzie gotowe do integracji.
+Nie kupujemy domeny na obecnym etapie. Adres `https://budzetdomowy-509911.web.app` spełnia potrzeby demonstracji i zapewnia HTTPS. Frontend pozostaje w Firebase Hosting, Cloud SQL działa w regionie `europe-central2`, a backend zostanie uruchomiony w Cloud Run z zerową liczbą instancji w spoczynku.

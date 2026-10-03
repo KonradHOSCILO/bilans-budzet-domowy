@@ -36,8 +36,8 @@ npm run db:studio
 
 Prisma Studio uruchamia się domyślnie pod `http://localhost:5555`. Pozwala oglądać i edytować tabele użytkowników, rachunków, transakcji, kategorii, budżetów oraz prób rejestracji. Jest narzędziem deweloperskim i nie będzie publicznie udostępniane.
 
-Po utworzeniu Cloud SQL dane będzie można dodatkowo przeglądać przez Cloud SQL Studio w Google Cloud Console. Dostęp pozostanie ograniczony do właściciela projektu.
+Cloud SQL można przeglądać przez Cloud SQL Studio w Google Cloud Console. Dostęp pozostaje ograniczony do właściciela projektu.
 
 ## Bieżący stan
 
-Schemat PostgreSQL jest gotowy i sprawdzony, ale sama baza nie została jeszcze utworzona. Cloud SQL wymaga włączenia rozliczeń, a na komputerze nie ma obecnie Dockera ani lokalnej instancji PostgreSQL. Kolejny etap to instalacja lokalnego PostgreSQL, pierwsza migracja Prisma i uruchomienie Prisma Studio.
+Instancja `budzetdomowy-postgres` działa w regionie `europe-central2`, a migracja Prisma została zastosowana w bazie `budget_db`. Kolejny etap to wdrożenie API NestJS do Cloud Run i podłączenie pustego pulpitu użytkownika do danych z Cloud SQL.

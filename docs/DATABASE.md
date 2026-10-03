@@ -4,7 +4,7 @@ Aktualizacja: 2026-09-28.
 
 ## Założenia
 
-Baza aplikacji działa w PostgreSQL. Lokalnie będzie uruchamiana w kontenerze, a wersja demonstracyjna użyje Cloud SQL for PostgreSQL. Prisma odpowiada za jawny schemat, migracje i bezpieczne budowanie zapytań.
+Baza aplikacji działa w PostgreSQL 17 w Cloud SQL. Lokalny, przenośny PostgreSQL służy wyłącznie do przygotowania i sprawdzania migracji. Prisma odpowiada za jawny schemat, migracje i bezpieczne budowanie zapytań.
 
 Firebase Authentication przechowuje hasła i dane uwierzytelniające. Baza aplikacji zapisuje identyfikator `firebaseUid`, adres e-mail, imię, nazwisko oraz czas potwierdzenia adresu. Nie przechowujemy haseł, tokenów Firebase ani danych jednorazowych linków weryfikacyjnych.
 

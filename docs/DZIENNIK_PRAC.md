@@ -316,7 +316,7 @@ Zmiana zostanie zapisana z komunikatem `Dodaj lokalny PostgreSQL i pierwszą mig
 - potwierdzono brak istniejącej instancji Cloud SQL i usługi Cloud Run;
 - potwierdzono aktywny budżet informacyjny 20 PLN z czterema progami alertów;
 - doprecyzowano, że lokalny PostgreSQL służy wyłącznie do migracji i prac deweloperskich;
-- zastąpiono plan rozbudowanego NestJS małym API Node.js uruchamianym w Cloud Run;
+- potwierdzono wykorzystanie API NestJS uruchamianego w Cloud Run;
 - przygotowano kosztorys najmniejszej instancji Cloud SQL w Warszawie.
 
 ### Powód
@@ -332,4 +332,34 @@ Publiczne środowisko aplikacji ma znajdować się w Google Cloud. Przeglądarka
 
 ### Stan otwarty
 
-Utworzenie Cloud SQL wymaga akceptacji stałego kosztu około 8,57 USD miesięcznie przed dodatkowymi opłatami. Cloud Run zostanie wdrożony po przygotowaniu pierwszych endpointów.
+Cloud Run zostanie wdrożony po przygotowaniu pierwszych endpointów NestJS.
+
+## 2026-10-03 — wdrożenie PostgreSQL do Cloud SQL
+
+### Zmiany
+
+- utworzono instancję `budzetdomowy-postgres` z PostgreSQL 17 w regionie `europe-central2`;
+- wybrano typ `db-f1-micro`, 10 GB HDD, jedną strefę i wyłączone automatyczne zwiększanie dysku;
+- utworzono bazę `budget_db` i użytkownika `budget_user` z losowym hasłem;
+- zapisano hasła oraz adres połączenia w Secret Manager bez umieszczania ich w repozytorium;
+- utworzono dedykowane konto usługi `budzetdomowy-api`;
+- nadano mu role Cloud SQL Client i Logging Writer oraz dostęp wyłącznie do sekretu `database-url`;
+- zastosowano migrację `20261003091658_init` przez Cloud SQL Auth Proxy;
+- włączono ochronę instancji przed przypadkowym usunięciem;
+- zatrzymano lokalny PostgreSQL i lokalny Cloud SQL Auth Proxy po zakończeniu migracji.
+
+### Powód
+
+Dane publicznej aplikacji mają być przechowywane w zarządzanej bazie Google Cloud. Lokalna baza pozostaje wyłącznie narzędziem do przygotowania migracji.
+
+### Sprawdzenie
+
+- instancja ma stan `RUNNABLE`;
+- Prisma potwierdziła, że schemat bazy jest aktualny;
+- w schemacie `public` znajduje się 11 tabel aplikacji oraz `_prisma_migrations`;
+- konfiguracja potwierdziła PostgreSQL 17, `db-f1-micro`, 10 GB HDD i region `europe-central2`;
+- polityka sekretu potwierdziła dostęp `budzetdomowy-api` wyłącznie do `database-url`.
+
+### Stan otwarty
+
+Automatyczne kopie zapasowe pozostają wyłączone, aby nie zwiększać kosztu przed zapisaniem rzeczywistych danych. Następny etap to API NestJS w Cloud Run.

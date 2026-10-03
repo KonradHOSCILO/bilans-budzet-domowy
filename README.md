@@ -6,7 +6,7 @@ Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdom
 
 ## Stan projektu
 
-Zakończono etap specyfikacji, konfigurację Firebase oraz pierwszą migrację PostgreSQL. Frontend React jest publiczny w Firebase Hosting i ma działającą rejestrację oraz logowanie e-mail/hasło przez Firebase Authentication, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Schemat PostgreSQL zawiera tabele użytkowników, rachunków, transakcji, kategorii, budżetów, importów i celów oszczędnościowych. Pulpit nadal korzysta z danych demonstracyjnych, ponieważ Cloud SQL i API w Cloud Run nie zostały jeszcze wdrożone.
+Zakończono etap specyfikacji, konfigurację Firebase oraz wdrożenie PostgreSQL do Cloud SQL. Frontend React jest publiczny w Firebase Hosting i ma działającą rejestrację oraz logowanie e-mail/hasło przez Firebase Authentication, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Migracja Prisma utworzyła w Cloud SQL tabele użytkowników, rachunków, transakcji, kategorii, budżetów, importów i celów oszczędnościowych. Pulpit nadal korzysta z danych demonstracyjnych, ponieważ API NestJS nie zostało jeszcze wdrożone do Cloud Run.
 
 Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
 
@@ -52,4 +52,4 @@ Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model
 
 ## Następny krok
 
-Utworzyć Cloud SQL for PostgreSQL, wdrożyć małe API Node.js w Cloud Run i zastosować migrację Prisma. Następnie zastąpić demonstracyjne dane pulpitu pustym stanem nowego użytkownika oraz dodać zapis rachunków i transakcji. API będzie weryfikować token Firebase i izolować dane użytkowników. Rozbudowany framework NestJS nie jest wymagany na tym etapie.
+Przygotować API NestJS, wdrożyć je do Cloud Run i podłączyć do istniejącej bazy Cloud SQL. Następnie zastąpić demonstracyjne dane pulpitu pustym stanem nowego użytkownika oraz dodać zapis rachunków i transakcji. API będzie weryfikować token Firebase i izolować dane użytkowników.
