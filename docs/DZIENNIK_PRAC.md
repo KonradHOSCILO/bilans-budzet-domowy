@@ -278,3 +278,30 @@ Domyślny handler Firebase był osobną stroną należącą do usługi i dlatego
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Ujednolić ekrany konta i dodać własny handler`.
+
+## 2026-10-03 — lokalny PostgreSQL i pierwsza migracja
+
+### Zmiany
+
+- dodano przenośny PostgreSQL uruchamiany z katalogu `.local`, bez instalacji usługi Windows;
+- przygotowano skrypty konfiguracji, uruchamiania, zatrzymywania i sprawdzania bazy;
+- utworzono ograniczoną rolę `budget_user` oraz bazy `budget_db` i `budget_shadow`;
+- baza nasłuchuje wyłącznie na `127.0.0.1:5432`;
+- dodano `SHADOW_DATABASE_URL` do konfiguracji Prisma zamiast nadawania roli aplikacji prawa tworzenia baz;
+- utworzono i zastosowano migrację początkową z tabelami użytkowników, rachunków, transakcji, kategorii, budżetów, importów oraz celów oszczędnościowych;
+- pozostawiono wybór frameworka warstwy serwerowej na późniejszy etap.
+
+### Powód
+
+Najpierw potrzebna jest trwała struktura danych dla pustego pulpitu nowego użytkownika oraz ręcznie dodawanych wydatków. Przeglądarka nie będzie łączyć się bezpośrednio z PostgreSQL, ale rozbudowany framework serwerowy nie jest obecnie wymagany.
+
+### Sprawdzenie
+
+- PostgreSQL 17.6 uruchomił się lokalnie na porcie 5432;
+- Prisma zastosowała migrację `init` do bazy `budget_db`;
+- kontrola schematu potwierdziła obecność wszystkich tabel aplikacji;
+- produkcyjny frontend nadal buduje się bez błędów.
+
+### Commit
+
+Zmiana zostanie zapisana z komunikatem `Dodaj lokalny PostgreSQL i pierwszą migrację`.

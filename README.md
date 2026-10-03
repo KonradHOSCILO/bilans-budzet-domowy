@@ -6,7 +6,7 @@ Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdom
 
 ## Stan projektu
 
-Zakończono etap specyfikacji, konfigurację Firebase i pierwszy projekt bazy. Frontend React ma działającą rejestrację i logowanie e-mail/hasło przez Firebase, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Pulpit nadal korzysta z danych demonstracyjnych.
+Zakończono etap specyfikacji, konfigurację Firebase oraz pierwszą migrację PostgreSQL. Frontend React ma działającą rejestrację i logowanie e-mail/hasło przez Firebase, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Lokalna baza zawiera tabele użytkowników, rachunków, transakcji, kategorii, budżetów, importów i celów oszczędnościowych. Pulpit nadal korzysta z danych demonstracyjnych.
 
 Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
 
@@ -27,10 +27,29 @@ Interfejs jest dostępny pod `http://127.0.0.1:5173`. Widoki demonstracyjne:
 - `/reset-hasla` — odzyskiwanie hasła;
 - `/dashboard` — pulpit budżetu.
 
+## Lokalny PostgreSQL
+
+Pierwsze przygotowanie bazy na Windows:
+
+```powershell
+npm run db:setup
+npm run db:migrate
+```
+
+Kolejne uruchomienia i zatrzymanie:
+
+```powershell
+npm run db:start
+npm run db:check
+npm run db:stop
+```
+
+Skrypt pobiera przenośny PostgreSQL do ignorowanego katalogu `.local`, tworzy rolę `budget_user`, bazy `budget_db` i `budget_shadow` oraz zapisuje losowe hasła w ignorowanych plikach lokalnych. PostgreSQL nasłuchuje wyłącznie na `127.0.0.1:5432`.
+
 ## Dokumentacja projektu
 
 Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model danych, integrację z bankiem, decyzje techniczne i sposób testowania. W repozytorium będą wyłącznie dane demonstracyjne; klucze API, dane logowania i rzeczywiste transakcje nie trafią do GitHuba.
 
 ## Następny krok
 
-Uruchomić lokalny PostgreSQL, utworzyć pierwszą migrację i przygotować API weryfikujące tokeny Firebase.
+Zastąpić demonstracyjne dane pulpitu pustym stanem nowego użytkownika, a następnie dodać zapis rachunków i transakcji. Dostęp do PostgreSQL będzie realizowany przez małą warstwę serwerową weryfikującą token Firebase; wybór frameworka pozostaje otwarty.

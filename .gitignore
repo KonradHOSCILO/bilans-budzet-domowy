@@ -3,6 +3,11 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+output/
+tmp/
+
+# Local development services
+.local/
 
 # Local configuration and secrets
 .env
