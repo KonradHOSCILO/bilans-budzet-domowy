@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BarChart3,
   ChevronDown,
-  CircleHelp,
   FileUp,
   FolderTree,
   LayoutDashboard,
@@ -556,7 +555,6 @@ function Sidebar({ open, close }: { open: boolean; close: () => void }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <button><CircleHelp size={19} /><span>Pomoc</span></button>
         <button><Settings size={19} /><span>Ustawienia</span></button>
         <div className="profile-mini">
           <span className="avatar">{initials}</span>
