@@ -305,3 +305,31 @@ Najpierw potrzebna jest trwała struktura danych dla pustego pulpitu nowego uży
 ### Commit
 
 Zmiana zostanie zapisana z komunikatem `Dodaj lokalny PostgreSQL i pierwszą migrację`.
+
+## 2026-10-03 — przygotowanie usług Google Cloud
+
+### Zmiany
+
+- potwierdzono publiczne działanie Firebase Hosting pod adresem `https://budzetdomowy-509911.web.app`;
+- potwierdzono, że konta użytkowników są obsługiwane przez Firebase Authentication;
+- włączono Cloud SQL Admin API, Cloud Run Admin API i Secret Manager API;
+- potwierdzono brak istniejącej instancji Cloud SQL i usługi Cloud Run;
+- potwierdzono aktywny budżet informacyjny 20 PLN z czterema progami alertów;
+- doprecyzowano, że lokalny PostgreSQL służy wyłącznie do migracji i prac deweloperskich;
+- zastąpiono plan rozbudowanego NestJS małym API Node.js uruchamianym w Cloud Run;
+- przygotowano kosztorys najmniejszej instancji Cloud SQL w Warszawie.
+
+### Powód
+
+Publiczne środowisko aplikacji ma znajdować się w Google Cloud. Przeglądarka nie może otrzymać danych dostępowych do PostgreSQL, dlatego Cloud Run będzie pośredniczyć między frontendem a Cloud SQL i weryfikować tokeny Firebase.
+
+### Sprawdzenie
+
+- publiczny adres hostingu zwrócił HTTP 200;
+- `gcloud services list` potwierdziło trzy włączone API;
+- `gcloud sql instances list` i `gcloud run services list` zwróciły puste listy;
+- `gcloud billing budgets list` potwierdziło budżet 20 PLN.
+
+### Stan otwarty
+
+Utworzenie Cloud SQL wymaga akceptacji stałego kosztu około 8,57 USD miesięcznie przed dodatkowymi opłatami. Cloud Run zostanie wdrożony po przygotowaniu pierwszych endpointów.

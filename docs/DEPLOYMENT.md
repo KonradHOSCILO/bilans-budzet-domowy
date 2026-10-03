@@ -1,6 +1,6 @@
 # Plan wdrożenia
 
-Aktualizacja: 2026-09-28.
+Aktualizacja: 2026-10-03.
 
 ## Wybrane środowisko
 
@@ -8,7 +8,7 @@ Aplikacja zostanie wdrożona w projekcie Google Cloud `budzetdomowy-509911`. Pos
 
 1. **Firebase Hosting** — statyczny frontend React/Vite, domena i certyfikat HTTPS;
 2. **Firebase Authentication** — konta e-mail/hasło, potwierdzanie adresów i podpisywanie sesji;
-3. **Cloud Run** — kontener z API NestJS i parserami CSV, HTML oraz PDF;
+3. **Cloud Run** — kontener z małym API Node.js i parserami CSV, HTML oraz PDF;
 4. **Cloud SQL for PostgreSQL** — relacyjne dane użytkowników, rachunków, transakcji, kategorii, budżetów i importów;
 5. **Cloud Storage** — krótkotrwałe pliki importów oraz wygenerowane raporty wymagające pobrania;
 6. **Secret Manager** — sekrety backendu i dane połączenia z bazą;
@@ -26,7 +26,7 @@ Kod oraz historia zmian znajdują się na GitHubie. Początkowo wdrożenia będ�
 1. Użytkownik otwiera aplikację z Firebase Hosting.
 2. Firebase Authentication wydaje token po poprawnym logowaniu.
 3. Frontend przesyła token w żądaniu do API.
-4. NestJS uruchomiony w Cloud Run weryfikuje token przez Firebase Admin SDK.
+4. API Node.js uruchomione w Cloud Run weryfikuje token przez Firebase Admin SDK.
 5. Backend wykonuje operacje na PostgreSQL przez Prisma.
 6. Importowany plik jest przetwarzany tymczasowo i usuwany po zakończeniu operacji.
 
@@ -40,7 +40,7 @@ Firestore pozostaje rozważoną alternatywą bez stałego kosztu instancji. Zost
 
 ## Koszty i zabezpieczenia
 
-Firebase Authentication i Hosting mają bezpłatne limity wystarczające dla wersji demonstracyjnej. Cloud Run w trybie rozliczania żądań może skalować się do zera. Stałym kosztem może być najmniejsza instancja Cloud SQL.
+Firebase Authentication i Hosting mają bezpłatne limity wystarczające dla wersji demonstracyjnej. Cloud Run w trybie rozliczania żądań może skalować się do zera. Stałym kosztem będzie instancja Cloud SQL. Najtańszy wariant przygotowany dla projektu to `db-f1-micro`, 10 GB HDD, jedna strefa i region `europe-central2`. Według cennika z 2026-10-03 koszt obliczeń to około 7,67 USD miesięcznie, a 10 GB HDD około 0,90 USD miesięcznie. Razem daje to około 8,57 USD miesięcznie przed kosztami kopii, transferu i podatków. Instancja `db-f1-micro` jest przeznaczona do testów i nie jest objęta SLA Cloud SQL.
 
 Po włączeniu rozliczeń zastosowano lub zaplanowano następujące zabezpieczenia:
 
@@ -71,8 +71,8 @@ Docelowo:
 
 Lokalnie używamy:
 
-- aplikacji React i NestJS uruchamianych poleceniami npm;
-- PostgreSQL w Docker Compose;
+- aplikacji React i małego API Node.js uruchamianych poleceniami npm;
+- przenośnego PostgreSQL do sprawdzania migracji Prisma;
 - Firebase Authentication Emulator albo kontrolowanego projektu deweloperskiego;
 - syntetycznych plików bankowych.
 
@@ -84,7 +84,7 @@ Migracje Prisma i dane demonstracyjne są przechowywane w repozytorium. Przed we
 
 ## Stan konfiguracji
 
-Na 2026-09-28:
+Na 2026-10-03:
 
 - konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
 - aktywny projekt to `budzetdomowy-509911`;
@@ -100,7 +100,8 @@ Na 2026-09-28:
 - rozliczenia są aktywne, koszt bieżącego miesiąca wynosi 0,00 PLN;
 - aktywne konto nie ma kredytu promocyjnego, a kredyt starego konta wygasł 20 lipca 2026;
 - ustawiono miesięczny budżet informacyjny 20 PLN;
-- nie utworzono Cloud Run ani Cloud SQL;
+- włączono API Cloud SQL, Cloud Run i Secret Manager;
+- nie utworzono jeszcze płatnej instancji Cloud SQL ani usługi Cloud Run;
 - frontend opublikowano pod `https://budzetdomowy-509911.web.app`;
 - nie zapisano sekretów w repozytorium.
 
