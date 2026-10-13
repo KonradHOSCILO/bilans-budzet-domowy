@@ -54,12 +54,6 @@ enum CategoryMatchType {
   STARTS_WITH
 }
 
-enum SavingGoalStatus {
-  ACTIVE
-  COMPLETED
-  ARCHIVED
-}
-
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   firebaseUid     String   @unique @map("firebase_uid") @db.VarChar(128)
@@ -70,11 +64,11 @@ model User {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  accounts      Account[]
-  categories    Category[]
-  categoryRules CategoryRule[]
-  budgetMonths  BudgetMonth[]
-  savingGoals   SavingGoal[]
+  accounts              Account[]
+  categories            Category[]
+  categoryRules         CategoryRule[]
+  budgetMonths          BudgetMonth[]
+  recurringTransactions RecurringTransaction[]
 
   @@map("users")
 }
@@ -92,9 +86,10 @@ model Account {
   updatedAt      DateTime    @updatedAt @map("updated_at")
   archivedAt     DateTime?   @map("archived_at")
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  imports      ImportJob[]
-  transactions Transaction[]
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imports               ImportJob[]
+  transactions          Transaction[]
+  recurringTransactions RecurringTransaction[]
 
   @@index([userId, archivedAt])
   @@map("accounts")
@@ -154,12 +149,13 @@ model Category {
   createdAt  DateTime  @default(now()) @map("created_at")
   archivedAt DateTime? @map("archived_at")
 
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parent       Category?      @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children     Category[]     @relation("CategoryTree")
-  transactions Transaction[]
-  rules        CategoryRule[]
-  budgetLimits BudgetLimit[]
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent                Category?              @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children              Category[]             @relation("CategoryTree")
+  transactions          Transaction[]
+  rules                 CategoryRule[]
+  budgetLimits          BudgetLimit[]
+  recurringTransactions RecurringTransaction[]
 
   @@unique([userId, name])
   @@index([userId, archivedAt])
@@ -186,30 +182,34 @@ model CategoryRule {
 }
 
 model Transaction {
-  id                    String            @id @default(uuid()) @db.Uuid
-  accountId             String            @map("account_id") @db.Uuid
-  importRowId           String?           @unique @map("import_row_id") @db.Uuid
-  categoryId            String?           @map("category_id") @db.Uuid
-  source                TransactionSource
-  transactionDate       DateTime          @map("transaction_date") @db.Date
-  bookingDate           DateTime?         @map("booking_date") @db.Date
-  amount                Decimal           @db.Decimal(19, 4)
-  currency              String            @default("PLN") @db.Char(3)
-  originalDescription   String            @map("original_description") @db.Text
-  normalizedDescription String            @map("normalized_description") @db.Text
-  counterparty          String?           @db.VarChar(255)
-  bankTransactionId     String?           @map("bank_transaction_id") @db.VarChar(150)
-  fingerprint           String            @db.Char(64)
-  note                  String?           @db.VarChar(1000)
-  categoryEdited        Boolean           @default(false) @map("category_edited")
-  createdAt             DateTime          @default(now()) @map("created_at")
-  updatedAt             DateTime          @updatedAt @map("updated_at")
+  id                     String            @id @default(uuid()) @db.Uuid
+  accountId              String            @map("account_id") @db.Uuid
+  importRowId            String?           @unique @map("import_row_id") @db.Uuid
+  categoryId             String?           @map("category_id") @db.Uuid
+  source                 TransactionSource
+  transactionDate        DateTime          @map("transaction_date") @db.Date
+  bookingDate            DateTime?         @map("booking_date") @db.Date
+  amount                 Decimal           @db.Decimal(19, 4)
+  currency               String            @default("PLN") @db.Char(3)
+  originalDescription    String            @map("original_description") @db.Text
+  normalizedDescription  String            @map("normalized_description") @db.Text
+  counterparty           String?           @db.VarChar(255)
+  bankTransactionId      String?           @map("bank_transaction_id") @db.VarChar(150)
+  fingerprint            String            @db.Char(64)
+  note                   String?           @db.VarChar(1000)
+  categoryEdited         Boolean           @default(false) @map("category_edited")
+  recurringTransactionId String?           @map("recurring_transaction_id") @db.Uuid
+  occurrenceDate         DateTime?         @map("occurrence_date") @db.Date
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
 
-  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  importRow ImportRow? @relation(fields: [importRowId], references: [id], onDelete: SetNull)
-  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  account              Account               @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  importRow            ImportRow?            @relation(fields: [importRowId], references: [id], onDelete: SetNull)
+  category             Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  recurringTransaction RecurringTransaction? @relation(fields: [recurringTransactionId], references: [id], onDelete: SetNull)
 
   @@unique([accountId, fingerprint])
+  @@unique([recurringTransactionId, occurrenceDate])
   @@index([accountId, transactionDate])
   @@index([categoryId, transactionDate])
   @@map("transactions")
@@ -234,6 +234,7 @@ model BudgetLimit {
   budgetMonthId String  @map("budget_month_id") @db.Uuid
   categoryId    String  @map("category_id") @db.Uuid
   plannedAmount Decimal @map("planned_amount") @db.Decimal(19, 4)
+  comment       String? @db.VarChar(160)
 
   budgetMonth BudgetMonth @relation(fields: [budgetMonthId], references: [id], onDelete: Cascade)
   category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -242,34 +243,26 @@ model BudgetLimit {
   @@map("budget_limits")
 }
 
-model SavingGoal {
-  id           String           @id @default(uuid()) @db.Uuid
-  userId       String           @map("user_id") @db.Uuid
-  name         String           @db.VarChar(120)
-  targetAmount Decimal          @map("target_amount") @db.Decimal(19, 4)
-  currency     String           @default("PLN") @db.Char(3)
-  targetDate   DateTime?        @map("target_date") @db.Date
-  status       SavingGoalStatus @default(ACTIVE)
-  createdAt    DateTime         @default(now()) @map("created_at")
-  updatedAt    DateTime         @updatedAt @map("updated_at")
+model RecurringTransaction {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  categoryId     String?  @map("category_id") @db.Uuid
+  amount         Decimal  @db.Decimal(19, 4)
+  description    String   @db.VarChar(500)
+  note           String?  @db.VarChar(1000)
+  startDate      DateTime @map("start_date") @db.Date
+  dayOfMonth     Int      @map("day_of_month")
+  nextOccurrence DateTime @map("next_occurrence") @db.Date
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
-  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contributions SavingGoalContribution[]
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
 
-  @@index([userId, status])
-  @@map("saving_goals")
-}
-
-model SavingGoalContribution {
-  id           String   @id @default(uuid()) @db.Uuid
-  savingGoalId String   @map("saving_goal_id") @db.Uuid
-  amount       Decimal  @db.Decimal(19, 4)
-  occurredOn   DateTime @map("occurred_on") @db.Date
-  note         String?  @db.VarChar(500)
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  savingGoal SavingGoal @relation(fields: [savingGoalId], references: [id], onDelete: Cascade)
-
-  @@index([savingGoalId, occurredOn])
-  @@map("saving_goal_contributions")
+  @@index([userId, active, nextOccurrence])
+  @@map("recurring_transactions")
 }

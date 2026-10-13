@@ -1,6 +1,6 @@
 # Plan wdrożenia
 
-Aktualizacja: 2026-10-03.
+Aktualizacja: 2026-10-13.
 
 ## Wybrane środowisko
 
@@ -84,7 +84,7 @@ Migracje Prisma i dane demonstracyjne są przechowywane w repozytorium. Przed we
 
 ## Stan konfiguracji
 
-Na 2026-10-03:
+Na 2026-10-13:
 
 - konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
 - aktywny projekt to `budzetdomowy-509911`;
@@ -106,7 +106,8 @@ Na 2026-10-03:
 - utworzono użytkownika `budget_user`, a dane połączenia zapisano w Secret Manager;
 - utworzono dedykowane konto usługi `budzetdomowy-api` z dostępem tylko do wymaganych zasobów;
 - włączono ochronę instancji przed przypadkowym usunięciem;
-- nie utworzono jeszcze usługi Cloud Run;
+- API działa w usłudze Cloud Run `budzetdomowy-api`, a rewizja `budzetdomowy-api-00005-7gd` obsługuje 100% ruchu;
+- Cloud Scheduler raz dziennie uruchamia generowanie należnych transakcji cyklicznych przez endpoint chroniony sekretem;
 - frontend opublikowano pod `https://budzetdomowy-509911.web.app`;
 - nie zapisano sekretów w repozytorium.
 

@@ -34,9 +34,9 @@ Kategorie są tworzone osobno dla każdego użytkownika. Mogą mieć kategorię 
 
 Miesięczny plan oraz limity przypisane do kategorii. Para miesiąc i kategoria jest unikalna.
 
-### SavingGoal i SavingGoalContribution
+### RecurringTransaction
 
-Cel oszczędnościowy oraz historia wpłat i wypłat. Postęp celu wynika z sumy operacji zamiast z ręcznie nadpisywanego pola.
+Definicja miesięcznej transakcji cyklicznej. Przechowuje rachunek, kategorię, kwotę, opis, dzień miesiąca oraz termin następnego wystąpienia. Powiązanie wygenerowanej transakcji z regułą i datą wystąpienia zapobiega utworzeniu duplikatu.
 
 ## Reguły finansowe
 
@@ -46,13 +46,13 @@ Cel oszczędnościowy oraz historia wpłat i wypłat. Postęp celu wynika z sumy
 - miesiąc budżetowy jest zapisywany jako pierwszy dzień danego miesiąca;
 - wszystkie znaczniki czasu poza datą operacji są przechowywane w UTC;
 - usunięcie użytkownika usuwa jego dane domenowe kaskadowo;
-- rachunki, kategorie i cele używane historycznie są archiwizowane zamiast natychmiastowego usuwania.
+- rachunki i kategorie używane historycznie są archiwizowane zamiast natychmiastowego usuwania.
 
 ## Izolacja użytkowników
 
 Backend uzyskuje `firebaseUid` z prawidłowej sesji, pobiera odpowiadający rekord `User` i dodaje jego identyfikator do każdego zapytania. Identyfikator użytkownika przekazany przez frontend nigdy nie jest źródłem autoryzacji.
 
-Testy integracyjne muszą potwierdzić, że użytkownik nie odczyta ani nie zmieni rachunku, transakcji, importu, kategorii, budżetu lub celu należącego do innej osoby.
+Testy integracyjne muszą potwierdzić, że użytkownik nie odczyta ani nie zmieni rachunku, transakcji, importu, kategorii, budżetu lub reguły cyklicznej należącej do innej osoby.
 
 ## Migracje i dane demonstracyjne
 

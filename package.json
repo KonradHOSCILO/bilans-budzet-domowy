@@ -11,12 +11,16 @@
   ],
   "scripts": {
     "dev:web": "npm --workspace @budzet-domowy/web run dev",
+    "dev:api": "npm --workspace @budzet-domowy/api run start:dev",
     "build:web": "npm --workspace @budzet-domowy/web run build",
+    "build:api": "npm --workspace @budzet-domowy/api run build",
+    "build": "npm run build:api && npm run build:web",
     "db:setup": "powershell -ExecutionPolicy Bypass -File scripts/postgres-setup.ps1",
     "db:start": "powershell -ExecutionPolicy Bypass -File scripts/postgres-start.ps1",
     "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/postgres-stop.ps1",
     "db:check": "node scripts/postgres-check.cjs",
     "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
+    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
     "db:format": "prisma format --schema apps/api/prisma/schema.prisma",
     "db:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
     "db:studio": "prisma studio --schema apps/api/prisma/schema.prisma",
@@ -27,6 +31,12 @@
     "prisma": "^6.12.0"
   },
   "dependencies": {
-    "@prisma/client": "^6.12.0"
+    "@grpc/grpc-js": "1.14.5",
+    "@prisma/client": "^6.12.0",
+    "uuid": "11.1.1"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.5",
+    "uuid": "11.1.1"
   }
 }

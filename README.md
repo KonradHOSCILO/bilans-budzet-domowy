@@ -6,7 +6,7 @@ Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdom
 
 ## Stan projektu
 
-Zakończono etap specyfikacji, konfigurację Firebase oraz wdrożenie PostgreSQL do Cloud SQL. Frontend React jest publiczny w Firebase Hosting i ma działającą rejestrację oraz logowanie e-mail/hasło przez Firebase Authentication, weryfikację adresu, reset hasła, ochronę tras i wylogowanie. Migracja Prisma utworzyła w Cloud SQL tabele użytkowników, rachunków, transakcji, kategorii, budżetów, importów i celów oszczędnościowych. Pulpit nadal korzysta z danych demonstracyjnych, ponieważ API NestJS nie zostało jeszcze wdrożone do Cloud Run.
+Frontend React działa publicznie w Firebase Hosting, a API NestJS w Cloud Run korzysta z PostgreSQL w Cloud SQL. Aplikacja ma rejestrację i logowanie przez Firebase Authentication, pusty pulpit nowego użytkownika, rachunki, ręczne transakcje, godzinę dodania operacji ręcznych, grupy kategorii i podkategorie, miesięczne budżety oraz miesięczne transakcje cykliczne. Dane każdego użytkownika są izolowane przez token Firebase i warstwę API.
 
 Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
 
@@ -25,7 +25,12 @@ Interfejs jest dostępny pod `http://127.0.0.1:5173`. Widoki demonstracyjne:
 - `/register` — rejestracja;
 - `/potwierdz-email` — potwierdzenie adresu e-mail;
 - `/reset-hasla` — odzyskiwanie hasła;
-- `/dashboard` — pulpit budżetu.
+- `/dashboard` — pulpit budżetu;
+- `/transakcje` — historia i dodawanie transakcji;
+- `/budzet` — limity miesięczne i transakcje zaplanowane;
+- `/kategorie` — grupy i podkategorie;
+- `/rachunki` — rachunki i portfele;
+- `/ustawienia` — dane konta.
 
 ## PostgreSQL do prac deweloperskich
 
@@ -44,7 +49,7 @@ npm run db:check
 npm run db:stop
 ```
 
-Skrypt pobiera przenośny PostgreSQL do ignorowanego katalogu `.local`, tworzy rolę `budget_user`, bazy `budget_db` i `budget_shadow` oraz zapisuje losowe hasła w ignorowanych plikach lokalnych. PostgreSQL nasłuchuje wyłącznie na `127.0.0.1:5432`. Służy wyłącznie do przygotowania i sprawdzania migracji. Publiczna aplikacja będzie korzystać z Cloud SQL for PostgreSQL przez API uruchomione w Cloud Run.
+Skrypt pobiera przenośny PostgreSQL do ignorowanego katalogu `.local`, tworzy rolę `budget_user`, bazy `budget_db` i `budget_shadow` oraz zapisuje losowe hasła w ignorowanych plikach lokalnych. PostgreSQL nasłuchuje wyłącznie na `127.0.0.1:5432`. Służy wyłącznie do przygotowania i sprawdzania migracji. Publiczna aplikacja korzysta z Cloud SQL for PostgreSQL przez API uruchomione w Cloud Run.
 
 ## Dokumentacja projektu
 
@@ -52,4 +57,4 @@ Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model
 
 ## Następny krok
 
-Przygotować API NestJS, wdrożyć je do Cloud Run i podłączyć do istniejącej bazy Cloud SQL. Następnie zastąpić demonstracyjne dane pulpitu pustym stanem nowego użytkownika oraz dodać zapis rachunków i transakcji. API będzie weryfikować token Firebase i izolować dane użytkowników.
+Uruchomić import transakcji z CSV z podglądem, mapowaniem kolumn i wykrywaniem duplikatów. Następnie dodać reguły automatycznej kategoryzacji oraz filtry historii transakcji.
