@@ -19,7 +19,7 @@ import { auth, authPersistenceReady } from "./firebase";
 
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="Bilans — strona główna">
+    <Link to="/" className="brand" aria-label="Bilans - strona główna">
       <span className="brand-mark"><span /></span>
       <span>bilans</span>
     </Link>

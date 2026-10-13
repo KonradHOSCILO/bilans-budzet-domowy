@@ -117,6 +117,11 @@ function currentMonthValue() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function currentDateValue() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function shiftMonth(value: string, amount: number) {
   const [year, month] = value.split("-").map(Number);
   const next = new Date(year, month - 1 + amount, 1);
@@ -140,7 +145,7 @@ function CategoryOptions({ categories }: { categories: Category[] }) {
 
 function Brand() {
   return (
-    <Link to="/dashboard" className="brand" aria-label="Bilans — pulpit">
+    <Link to="/dashboard" className="brand" aria-label="Bilans - pulpit">
       <span className="brand-mark"><span /></span>
       <span>bilans</span>
     </Link>
@@ -275,19 +280,47 @@ function CategoriesPage() {
 }
 
 function TransactionsPage() {
-  const [accounts,setAccounts]=useState<Account[]>([]); const [categories,setCategories]=useState<Category[]>([]); const [transactions,setTransactions]=useState<Transaction[]>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [message,setMessage]=useState("");
-  const load=async()=>{try{const [a,c,t]=await Promise.all([apiRequest<Account[]>("/accounts"),apiRequest<Category[]>("/categories"),apiRequest<Transaction[]>("/transactions")]);setAccounts(a);setCategories(c);setTransactions(t);}catch(reason){setError((reason as Error).message);}finally{setLoading(false);}};
+  const [activeTab,setActiveTab]=useState<"history"|"scheduled">("history");
+  const [accounts,setAccounts]=useState<Account[]>([]); const [categories,setCategories]=useState<Category[]>([]); const [transactions,setTransactions]=useState<Transaction[]>([]); const [recurring,setRecurring]=useState<RecurringTransaction[]>([]); const [recurringMonthly,setRecurringMonthly]=useState(false); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [message,setMessage]=useState("");
+  const load=async()=>{try{const [a,c,t,r]=await Promise.all([apiRequest<Account[]>("/accounts"),apiRequest<Category[]>("/categories"),apiRequest<Transaction[]>("/transactions"),apiRequest<RecurringTransaction[]>("/recurring-transactions")]);setAccounts(a);setCategories(c);setTransactions(t);setRecurring(r);}catch(reason){setError((reason as Error).message);}finally{setLoading(false);}};
   useEffect(()=>{void load();},[]);
-  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setError("");setMessage("");const form=event.currentTarget;const data=new FormData(form);const recurringMonthly=data.get("recurringMonthly")==="on";try{await apiRequest("/transactions",{method:"POST",body:JSON.stringify({accountId:data.get("accountId"),categoryId:data.get("categoryId")||undefined,direction:data.get("direction"),amount:data.get("amount"),date:data.get("date"),description:data.get("description"),note:data.get("note")||undefined,recurringMonthly})});form.reset();setMessage(recurringMonthly?"Transakcja i miesięczna powtarzalność zostały zapisane.":"Transakcja została zapisana.");await load();}catch(reason){setError((reason as Error).message);}}
+  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setError("");setMessage("");const form=event.currentTarget;const data=new FormData(form);const transactionDate=recurringMonthly?data.get("date"):currentDateValue();try{await apiRequest("/transactions",{method:"POST",body:JSON.stringify({accountId:data.get("accountId"),categoryId:data.get("categoryId")||undefined,direction:data.get("direction"),amount:data.get("amount"),date:transactionDate,description:data.get("description"),note:data.get("note")||undefined,recurringMonthly})});form.reset();setRecurringMonthly(false);setMessage(recurringMonthly?"Transakcja i miesięczna powtarzalność zostały zapisane.":"Transakcja została zapisana.");await load();}catch(reason){setError((reason as Error).message);}}
   async function remove(id:string){if(!window.confirm("Usunąć tę ręczną transakcję?"))return;try{await apiRequest(`/transactions/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}}
-  return <AppLayout title="Transakcje"><Status loading={loading} error={error&&transactions.length===0?error:""}/>{!loading&&(accounts.length===0?<section className="panel empty-state"><WalletCards size={32}/><h2>Najpierw dodaj rachunek</h2><p>Każda transakcja musi należeć do rachunku.</p><Link className="primary-compact button-link" to="/rachunki">Dodaj rachunek</Link></section>:<><div className="content-grid transaction-layout"><section className="panel"><header className="panel-head"><div><h2>Historia transakcji</h2><p>Ręczne operacje mają godzinę dodania, importowane pokazują tylko datę</p></div></header><TransactionRows transactions={transactions} onDelete={remove}/></section><section className="panel form-panel"><h2>Dodaj transakcję</h2><form className="app-form" onSubmit={submit}><label>Rodzaj<select name="direction" defaultValue="EXPENSE"><option value="EXPENSE">Wydatek</option><option value="INCOME">Wpływ</option></select></label><label>Rachunek<select name="accountId" required>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Kwota<input name="amount" type="number" min="0.01" step="0.01" required/></label><label>Data pierwszej transakcji<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label><label>Opis<input name="description" maxLength={500} required/></label><label>Kategoria<select name="categoryId"><option value="">Bez kategorii</option><CategoryOptions categories={categories}/></select></label><label>Notatka<textarea name="note" maxLength={1000}/></label><label className="checkbox-field"><input name="recurringMonthly" type="checkbox"/><span><strong>Powtarzaj co miesiąc</strong><small>Kolejne transakcje pojawią się automatycznie w wybranym dniu miesiąca.</small></span></label>{message&&<p className="form-success">{message}</p>}{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">Zapisz transakcję</button></form></section></div></>)}</AppLayout>;
+  async function toggleRecurring(rule:RecurringTransaction){try{await apiRequest(`/recurring-transactions/${rule.id}`,{method:"PATCH",body:JSON.stringify({active:!rule.active})});await load();}catch(reason){setError((reason as Error).message);}}
+  async function removeRecurring(id:string){if(!window.confirm("Usunąć tę powtarzalność? Istniejące transakcje pozostaną bez zmian."))return;try{await apiRequest(`/recurring-transactions/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}}
+  return <AppLayout title="Transakcje">
+    <div className="page-tabs" role="tablist">
+      <button className={activeTab==="history"?"active":""} onClick={()=>setActiveTab("history")}><ReceiptText size={17}/> Historia transakcji</button>
+      <button className={activeTab==="scheduled"?"active":""} onClick={()=>setActiveTab("scheduled")}><CalendarClock size={17}/> Transakcje zaplanowane</button>
+    </div>
+    <Status loading={loading} error={error&&transactions.length===0?error:""}/>
+    {!loading&&(accounts.length===0?<section className="panel empty-state"><WalletCards size={32}/><h2>Najpierw dodaj rachunek</h2><p>Każda transakcja musi należeć do rachunku.</p><Link className="primary-compact button-link" to="/rachunki">Dodaj rachunek</Link></section>:activeTab==="history"?<div className="content-grid transaction-layout">
+      <section className="panel"><header className="panel-head"><div><h2>Historia transakcji</h2><p>Ręczne operacje mają godzinę dodania, importowane pokazują tylko datę</p></div></header><TransactionRows transactions={transactions} onDelete={remove}/></section>
+      <section className="panel form-panel"><h2>Dodaj transakcję</h2><form className="app-form" onSubmit={submit}>
+        <label>Rodzaj<select name="direction" defaultValue="EXPENSE"><option value="EXPENSE">Wydatek</option><option value="INCOME">Wpływ</option></select></label>
+        <label>Rachunek<select name="accountId" required>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+        <label>Kwota<input name="amount" type="number" min="0.01" step="0.01" required/></label>
+        <label>Nazwa<input name="description" maxLength={500} required/></label>
+        <label>Kategoria<select name="categoryId"><option value="">Bez kategorii</option><CategoryOptions categories={categories}/></select></label>
+        <label>Notatka<textarea name="note" maxLength={1000}/></label>
+        <label className="checkbox-field"><input name="recurringMonthly" type="checkbox" checked={recurringMonthly} onChange={event=>setRecurringMonthly(event.target.checked)}/><span><strong>Powtarzaj co miesiąc</strong><small>Transakcja pojawi się automatycznie w wybranym dniu każdego miesiąca.</small></span></label>
+        {recurringMonthly&&<label className="recurring-date">Data transakcji<input name="date" type="date" defaultValue={currentDateValue()} required/><small>Ta data wyznacza dzień pierwszej i kolejnych transakcji.</small></label>}
+        {message&&<p className="form-success">{message}</p>}{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">Zapisz transakcję</button>
+      </form></section>
+    </div>:<section className="panel scheduled-panel">
+      <header className="panel-head"><div><h2>Transakcje zaplanowane</h2><p>Miesięczne wpływy i wydatki utworzone w formularzu transakcji</p></div><button onClick={()=>setActiveTab("history")}><Plus size={15}/> Dodaj transakcję</button></header>
+      <div className="scheduled-table">
+        <div className="scheduled-row scheduled-head"><span>Nazwa</span><span>Kategoria</span><span>Następna data</span><span>Kwota</span><span>Status</span><span/></div>
+        {recurring.length===0?<div className="inline-empty">Nie masz jeszcze żadnej transakcji cyklicznej.</div>:recurring.map(rule=><div className="scheduled-row" key={rule.id}><div><strong>{rule.description}</strong><small>{rule.account.name}</small></div><span>{rule.category?categoryName(rule.category):"Bez kategorii"}</span><span>{date.format(new Date(rule.nextOccurrence))}</span><strong className={rule.amount>=0?"amount income":"amount"}>{money.format(rule.amount)}</strong><button className={`schedule-toggle ${rule.active?"active":""}`} onClick={()=>toggleRecurring(rule)}>{rule.active?"Aktywna":"Wstrzymana"}</button><button className="icon-danger" onClick={()=>removeRecurring(rule.id)} aria-label="Usuń powtarzalność"><Trash2 size={16}/></button></div>)}
+      </div>
+      {error&&<p className="form-error">{error}</p>}
+    </section>)}
+  </AppLayout>;
 }
 
 function BudgetPage() {
-  const [activeTab,setActiveTab]=useState<"budgets"|"scheduled">("budgets");
   const [selectedMonth,setSelectedMonth]=useState(currentMonthValue());
   const [data,setData]=useState<BudgetData|null>(null);
-  const [recurring,setRecurring]=useState<RecurringTransaction[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
@@ -295,11 +328,8 @@ function BudgetPage() {
   const load=async()=>{
     setLoading(true);
     try {
-      const [budget,rules]=await Promise.all([
-        apiRequest<BudgetData>(`/budgets?month=${selectedMonth}`),
-        apiRequest<RecurringTransaction[]>("/recurring-transactions"),
-      ]);
-      setData(budget); setRecurring(rules); setError("");
+      const budget=await apiRequest<BudgetData>(`/budgets?month=${selectedMonth}`);
+      setData(budget); setError("");
     } catch(reason) { setError((reason as Error).message); }
     finally { setLoading(false); }
   };
@@ -319,24 +349,10 @@ function BudgetPage() {
     try{await apiRequest(`/budgets/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}
   }
 
-  async function toggleRecurring(rule:RecurringTransaction){
-    try{await apiRequest(`/recurring-transactions/${rule.id}`,{method:"PATCH",body:JSON.stringify({active:!rule.active})});await load();}catch(reason){setError((reason as Error).message);}
-  }
-
-  async function removeRecurring(id:string){
-    if(!window.confirm("Usunąć tę powtarzalność? Istniejące transakcje pozostaną bez zmian."))return;
-    try{await apiRequest(`/recurring-transactions/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}
-  }
-
   const selectedDate=new Date(`${selectedMonth}-01T12:00:00`);
   return <AppLayout title="Budżet">
-    <div className="budget-tabs" role="tablist">
-      <button className={activeTab==="budgets"?"active":""} onClick={()=>setActiveTab("budgets")}><BarChart3 size={17}/> Budżety</button>
-      <button className={activeTab==="scheduled"?"active":""} onClick={()=>setActiveTab("scheduled")}><CalendarClock size={17}/> Transakcje zaplanowane</button>
-    </div>
     <Status loading={loading} error={!data?error:""}/>
-    {!loading&&data&&<>
-      {activeTab==="budgets"?<div className="budget-page-grid">
+    {!loading&&data&&<div className="budget-page-grid">
         <section className="panel budget-main">
           <header className="budget-header">
             <div><h2>Budżety miesięczne</h2><p>Ustal limit dla całej grupy albo pojedynczej podkategorii.</p></div>
@@ -347,28 +363,22 @@ function BudgetPage() {
             <span>W zaplanowanych <strong>{money.format(data.budgetedExpenses)}</strong></span>
             <span>Wydatki wszystkie <strong>{money.format(data.allExpenses)}</strong></span>
           </div>
-          <div className="budget-table">
-            <div className="budget-table-row budget-table-head"><span>Kategoria</span><span>Plan</span><span>Wydano</span><span>Różnica</span><span>Status</span><span/></div>
-            {data.rows.length===0?<div className="inline-empty">Nie ustawiono jeszcze budżetu na ten miesiąc.</div>:data.rows.map(row=><div className="budget-table-row" key={row.id}>
-              <div><span className="category-chip"><i style={{background:row.category.color}}/>{categoryName(row.category)}</span>{row.comment&&<small>{row.comment}</small>}</div>
-              <strong>{money.format(row.planned)}</strong>
-              <span>{money.format(row.actual)}</span>
-              <strong className={row.difference>=0?"budget-positive":"budget-negative"}>{money.format(row.difference)}</strong>
-              <span className={`budget-status ${row.status==="Przekroczony"?"over":""}`}>{row.status}</span>
-              <button className="icon-danger" onClick={()=>removeBudget(row.id)} aria-label="Usuń budżet"><Trash2 size={16}/></button>
-            </div>)}
+          <div className="budget-progress-list">
+            {data.rows.length===0?<div className="inline-empty">Nie ustawiono jeszcze budżetu na ten miesiąc.</div>:data.rows.map(row=>{
+              const percentage=row.planned>0?Math.round((row.actual/row.planned)*100):0;
+              const fill=Math.min(percentage,100);
+              const level=percentage>=100?"full":percentage>=80?"warning":"safe";
+              return <article className="budget-progress-card" key={row.id}>
+                <header><div><span className="category-chip"><i style={{background:row.category.color}}/>{categoryName(row.category)}</span>{row.comment&&<small>{row.comment}</small>}</div><button className="icon-danger" onClick={()=>removeBudget(row.id)} aria-label="Usuń budżet"><Trash2 size={16}/></button></header>
+                <div className="budget-progress-values"><strong>{money.format(row.actual)}</strong><span>z {money.format(row.planned)}</span><b className={level==="full"?"budget-negative":"budget-positive"}>{percentage}%</b></div>
+                <div className="budget-progress-track" role="progressbar" aria-label={`Wykorzystanie budżetu ${categoryName(row.category)}`} aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100}><i className={level} style={{width:`${fill}%`}}/></div>
+                <footer><span className={row.difference>=0?"budget-positive":"budget-negative"}>{row.difference>=0?`Pozostało ${money.format(row.difference)}`:`Przekroczono o ${money.format(Math.abs(row.difference))}`}</span><span className={`budget-status ${row.status==="Przekroczony"?"over":""}`}>{row.status}</span></footer>
+              </article>;
+            })}
           </div>
         </section>
         <section className="panel form-panel"><h2>Zaplanuj budżet</h2><form className="app-form" onSubmit={saveBudget}><label>Miesiąc<input value={selectedMonth} type="month" onChange={event=>setSelectedMonth(event.target.value)} required/></label><label>Kategoria<select name="categoryId" required defaultValue=""><option value="" disabled>Wybierz kategorię</option><CategoryOptions categories={data.categories}/></select></label><label>Kwota<input name="plannedAmount" type="number" min="0.01" step="0.01" required/></label><label>Komentarz<textarea name="comment" maxLength={160}/></label>{message&&<p className="form-success">{message}</p>}{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">Zapisz budżet</button></form></section>
-      </div>:<section className="panel scheduled-panel">
-        <header className="panel-head"><div><h2>Transakcje zaplanowane</h2><p>Miesięczne wpływy i wydatki utworzone w formularzu transakcji</p></div><Link to="/transakcje"><Plus size={15}/> Dodaj transakcję</Link></header>
-        <div className="scheduled-table">
-          <div className="scheduled-row scheduled-head"><span>Tytuł</span><span>Kategoria</span><span>Następna data</span><span>Kwota</span><span>Status</span><span/></div>
-          {recurring.length===0?<div className="inline-empty">Nie masz jeszcze żadnej transakcji cyklicznej.</div>:recurring.map(rule=><div className="scheduled-row" key={rule.id}><div><strong>{rule.description}</strong><small>{rule.account.name}</small></div><span>{rule.category?categoryName(rule.category):"Bez kategorii"}</span><span>{date.format(new Date(rule.nextOccurrence))}</span><strong className={rule.amount>=0?"amount income":"amount"}>{money.format(rule.amount)}</strong><button className={`schedule-toggle ${rule.active?"active":""}`} onClick={()=>toggleRecurring(rule)}>{rule.active?"Aktywna":"Wstrzymana"}</button><button className="icon-danger" onClick={()=>removeRecurring(rule.id)} aria-label="Usuń powtarzalność"><Trash2 size={16}/></button></div>)}
-        </div>
-        {error&&<p className="form-error">{error}</p>}
-      </section>}
-    </>}
+      </div>}
   </AppLayout>;
 }
 
