@@ -7,25 +7,52 @@ import {
   CreateAccountDto,
   CreateCategoryDto,
   CreateTransactionDto,
+  CommitImportDto,
   UpdateProfileDto,
   UpdateRecurringTransactionDto,
+  UpdateTransactionDto,
   UpsertBudgetDto,
 } from "./dto";
+import { parseBankFile, ParsedRow } from "./import-parser";
 
 const categoryGroups = [
   { name: "Żywność", color: "#3D7A68", children: ["Spożywcze", "Nabiał", "Pieczywo", "Mięso i ryby", "Warzywa i owoce", "Papierosy", "Alkohol", "Inna żywność"] },
-  { name: "Mieszkanie", color: "#536D82", children: ["Kredyt hipoteczny", "Czynsz i wynajem", "Meble i wyposażenie", "Remont", "Ogród", "Usługi dla domu"] },
+  { name: "Mieszkanie", color: "#536D82", children: ["Kredyt hipoteczny", "Czynsz i wynajem", "Meble i wyposażenie", "Remont", "Ogród"] },
   { name: "Transport", color: "#C58B43", children: ["Bilety i komunikacja", "Taksówki", "Rower", "Inny transport"] },
   { name: "Samochód", color: "#A26A3D", children: ["Paliwo", "Parkowanie", "Serwis i części", "OC i AC", "Opłaty drogowe"] },
-  { name: "Zdrowie", color: "#A55757", children: ["Lekarstwa", "Dentysta", "Okulista", "Lekarz", "Ubezpieczenie zdrowotne"] },
+  { name: "Zdrowie", color: "#A55757", children: ["Lekarstwa", "Lekarz", "Ubezpieczenie zdrowotne"] },
   { name: "Rozrywka", color: "#765B8E", children: ["Restauracje i puby", "Filmy i gry", "Kino i teatr", "Podróże i wakacje", "Hobby", "Subskrypcje"] },
   { name: "Zakupy", color: "#8C6A52", children: ["Chemia", "Odzież", "Obuwie", "Elektronika", "Kosmetyki", "Gazety i czasopisma", "Inne zakupy"] },
-  { name: "Rachunki", color: "#4E777D", children: ["Prąd", "Gaz", "Internet", "Telefon", "Woda", "Ubezpieczenie mieszkania", "Opłaty bankowe"] },
-  { name: "Dzieci i edukacja", color: "#B07A72", children: ["Przedszkole i opiekunka", "Szkoła", "Edukacja i rozwój", "Zabawki", "Zajęcia dodatkowe"] },
-  { name: "Osobiste", color: "#7F6D91", children: ["Higiena osobista", "Fryzjer", "Sport", "Zwierzęta", "Ubezpieczenie na życie"] },
-  { name: "Podatki", color: "#6E7780", children: ["Podatek dochodowy", "VAT", "ZUS", "Inne podatki i opłaty"] },
-  { name: "Przychody", color: "#2E735D", children: ["Pensja", "Premia", "Sprzedaż", "Zwrot", "Odsetki", "Inne przychody"] },
+  { name: "Rachunki", color: "#4E777D", children: ["Prąd", "Gaz", "Internet", "Telefon", "Woda", "Ubezpieczenie"] },
+  { name: "Dzieci i edukacja", color: "#B07A72", children: ["Przedszkole i opiekunka", "Edukacja i rozwój", "Zabawki"] },
+  { name: "Osobiste", color: "#7F6D91", children: ["Wygląd", "Sport", "Zwierzęta", "Ubezpieczenie na życie"] },
+  { name: "Podatki", color: "#6E7780", children: ["VAT", "ZUS", "Inne podatki i opłaty"] },
+  { name: "Przychody", color: "#2E735D", children: ["Pensja", "Premia", "Sprzedaż", "Inne przychody"] },
+  { name: "Inne", color: "#777F79", children: ["Inne kategorie"] },
 ] as const;
+
+function normalize(value: string) { return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[^a-z0-9]+/gu, " ").trim(); }
+function suggestedCategory(row: ParsedRow, categories: Array<{ id: string; name: string; parentId: string | null }>) {
+  const byName = (name: string) => categories.find((category) => normalize(category.name) === normalize(name))?.id;
+  const bank = normalize(row.bankCategory ?? ""); const description = normalize(row.description);
+  const bankMap: Array<[RegExp, string]> = [
+    [/wynagrodzen|pensj/u, "Pensja"], [/wplyw|przychod/u, "Inne przychody"], [/zywnosc|spożyw|sklep|supermarket/u, "Spożywcze"],
+    [/sport/u, "Sport"], [/hobby/u, "Hobby"], [/samochod|motoryzac/u, "Paliwo"], [/transport/u, "Inny transport"],
+    [/edukac/u, "Edukacja i rozwój"], [/rozrywk/u, "Filmy i gry"], [/zdrow/u, "Lekarz"], [/rachunk|media/u, "Inne kategorie"],
+  ];
+  for (const [pattern, name] of bankMap) if (pattern.test(bank)) return byName(name);
+  const keywords: Array<[RegExp, string]> = [
+    [/lidl|kaufland|biedronka|aldi|auchan|carrefour|zabka|dino|netto/u, "Spożywcze"],
+    [/orlen|shell|bp |circle k|paliwo/u, "Paliwo"], [/netflix|spotify|disney|hbo/u, "Subskrypcje"],
+    [/apteka|lekarstw/u, "Lekarstwa"], [/internet|netico/u, "Internet"], [/telefon|njumobile|orange|play|plus gsm/u, "Telefon"],
+    [/akademia|szkola|uczelnia/u, "Edukacja i rozwój"], [/kino|cinema/u, "Kino i teatr"],
+    [/restaurac|mcdonald|kfc|pizza/u, "Restauracje i puby"], [/uber|bolt|taxi/u, "Taksówki"],
+    [/wynagrodzen|wyplata pensj/u, "Pensja"],
+  ];
+  for (const [pattern, name] of keywords) if (pattern.test(description)) return byName(name);
+  if (Number(row.amount) > 0) return byName("Inne przychody");
+  return byName("Inne kategorie");
+}
 
 function namesFromToken(token: DecodedIdToken) {
   const parts = typeof token.name === "string" ? token.name.trim().split(/\s+/u) : [];
@@ -37,7 +64,16 @@ function money(value: Prisma.Decimal | null | undefined) {
 }
 
 function dateOnly(value: string) {
-  return new Date(`${value}T00:00:00.000Z`);
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new BadRequestException("Nieprawidłowa data transakcji.");
+  }
+  return parsed;
+}
+
+function csvCell(value: string, protectFormula = true) {
+  const safe = protectFormula && /^[\s\u0000-\u001f]*[=+\-@]/u.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/gu, '""')}"`;
 }
 
 function monthStart(value: string) {
@@ -68,11 +104,10 @@ export class AppService {
 
   private async seedCategories(userId: string) {
     const hasChildren = await this.prisma.category.count({ where: { userId, parentId: { not: null } } });
-    if (hasChildren > 0) return;
-    for (const group of categoryGroups) {
+    for (const group of hasChildren > 0 ? categoryGroups.slice(-1) : categoryGroups) {
       let parent = await this.prisma.category.findFirst({ where: { userId, name: group.name } });
-      parent ??= await this.prisma.category.create({ data: { userId, name: group.name, color: group.color } });
-      await this.prisma.category.createMany({ data: group.children.map((name) => ({ userId, parentId: parent.id, name, color: group.color })), skipDuplicates: true });
+      parent ??= await this.prisma.category.create({ data: { userId, name: group.name, color: group.color, isSystem: true } });
+      await this.prisma.category.createMany({ data: group.children.map((name) => ({ userId, parentId: parent.id, name, color: group.color, isSystem: true })), skipDuplicates: true });
     }
   }
 
@@ -119,6 +154,64 @@ export class AppService {
       if (!parent) throw new NotFoundException("Nie znaleziono grupy kategorii.");
     }
     return this.prisma.category.create({ data: { userId: user.id, name: dto.name.trim(), color: dto.color, parentId: dto.parentId || null }, include: { parent: true } });
+  }
+
+  async deleteCategory(token: DecodedIdToken, id: string) {
+    const user = await this.ensureUser(token);
+    const category = await this.prisma.category.findFirst({ where: { id, userId: user.id, archivedAt: null } });
+    if (!category) throw new NotFoundException("Nie znaleziono kategorii.");
+    if (category.isSystem) throw new ForbiddenException("Kategorii bazowej nie można usunąć.");
+    const children = await this.prisma.category.count({ where: { parentId: id, archivedAt: null } });
+    if (children) throw new BadRequestException("Najpierw usuń podkategorie tej grupy.");
+    await this.prisma.category.update({ where: { id }, data: { archivedAt: new Date() } });
+    return { deleted: true };
+  }
+
+  async previewImport(token: DecodedIdToken, fileName: string, contentBase64: string) {
+    const user = await this.ensureUser(token);
+    if (!/^[A-Za-z0-9+/=]+$/u.test(contentBase64) || contentBase64.length > 4_100_000) throw new BadRequestException("Nieprawidłowy plik.");
+    const buffer = Buffer.from(contentBase64, "base64");
+    const parsed = await parseBankFile(fileName, buffer);
+    const categories = await this.prisma.category.findMany({ where: { userId: user.id, archivedAt: null }, select: { id: true, name: true, parentId: true } });
+    return { ...parsed, fileName, fileHash: createHash("sha256").update(buffer).digest("hex"), rows: parsed.rows.map((row) => ({ ...row, categoryId: suggestedCategory(row, categories) })) };
+  }
+
+  async commitImport(token: DecodedIdToken, dto: CommitImportDto) {
+    const user = await this.ensureUser(token);
+    const account = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId: user.id, archivedAt: null } });
+    if (!account) throw new NotFoundException("Nie znaleziono rachunku.");
+    if (!dto.rows.length) throw new BadRequestException("Lista operacji jest pusta.");
+    const categories = await this.prisma.category.findMany({ where: { userId: user.id, archivedAt: null }, select: { id: true, name: true } });
+    const allowed = new Set(categories.map((category) => category.id));
+    const fallback = categories.find((category) => category.name === "Inne kategorie")?.id;
+    if (!fallback || dto.rows.some((row) => row.categoryId && !allowed.has(row.categoryId))) throw new BadRequestException("Nieprawidłowa kategoria w imporcie.");
+    const existing = await this.prisma.importJob.findUnique({ where: { accountId_fileHash: { accountId: account.id, fileHash: dto.fileHash } } });
+    if (existing?.status === "COMMITTED") return { imported: 0, duplicates: dto.rows.length, alreadyImported: true };
+    const counts = new Map<string, number>();
+    const prepared = dto.rows.map((row) => {
+      const date = dateOnly(row.date); if (date.toISOString().slice(0, 10) !== row.date) throw new BadRequestException("Nieprawidłowa data operacji.");
+      const amount = new Prisma.Decimal(row.amount); if (amount.isZero()) throw new BadRequestException("Kwota operacji nie może wynosić zero.");
+      const base = [row.date, amount.toFixed(2), normalize(row.description), normalize(row.counterparty ?? ""), row.bankTransactionId ?? ""].join("|");
+      const ordinal = counts.get(base) ?? 0; counts.set(base, ordinal + 1);
+      return { row, date, amount, fingerprint: createHash("sha256").update(`${base}|${ordinal}`).digest("hex") };
+    });
+    return this.prisma.$transaction(async (database) => {
+      const job = existing ?? await database.importJob.create({ data: { accountId: account.id, fileHash: dto.fileHash, originalFileName: dto.fileName, format: dto.format, sourceBank: dto.sourceBank, parserVersion: "1", status: "REVIEW", totalRows: prepared.length } });
+      let imported = 0; let duplicates = 0;
+      const matchedExisting = new Set<string>();
+      for (const [index, item] of prepared.entries()) {
+        const { row, date, amount, fingerprint } = item;
+        const candidates = await database.transaction.findMany({ where: { accountId: account.id, transactionDate: date, amount, source: "IMPORT" }, select: { id: true, fingerprint: true, originalDescription: true } });
+        const description = normalize(row.description);
+        const duplicate = candidates.find((candidate) => !matchedExisting.has(candidate.id) && (candidate.fingerprint === fingerprint || (description.length >= 12 && (() => { const other = normalize(candidate.originalDescription); return other.includes(description.slice(0, 32)) || description.includes(other.slice(0, 32)); })())));
+        const importRow = await database.importRow.create({ data: { importJobId: job.id, rowNumber: index + 1, status: duplicate ? "DUPLICATE" : "READY", fingerprint, rawData: { bankCategory: row.bankCategory ?? null } } });
+        if (duplicate) { matchedExisting.add(duplicate.id); duplicates++; continue; }
+        await database.transaction.create({ data: { accountId: account.id, importRowId: importRow.id, categoryId: row.categoryId || fallback, source: "IMPORT", transactionDate: date, bookingDate: row.bookingDate ? dateOnly(row.bookingDate) : null, amount, originalDescription: row.description.trim(), normalizedDescription: normalize(row.description), counterparty: row.counterparty?.trim() || null, bankTransactionId: row.bankTransactionId?.trim() || null, fingerprint, categoryEdited: Boolean(row.categoryId) } });
+        await database.importRow.update({ where: { id: importRow.id }, data: { status: "IMPORTED" } }); imported++;
+      }
+      await database.importJob.update({ where: { id: job.id }, data: { status: "COMMITTED", importedRows: imported, duplicateRows: duplicates, completedAt: new Date() } });
+      return { imported, duplicates, alreadyImported: false };
+    }, { timeout: 60_000 });
   }
 
   private serializeTransaction<T extends { amount: Prisma.Decimal; source: string; createdAt: Date }>(transaction: T) {
@@ -172,11 +265,43 @@ export class AppService {
     return { processedUsers: users.length };
   }
 
-  async listTransactions(token: DecodedIdToken) {
+  async listTransactions(token: DecodedIdToken, pageValue?: string) {
     const user = await this.ensureUser(token);
     await this.materializeDueRecurring(user.id);
-    const transactions = await this.prisma.transaction.findMany({ where: { account: { userId: user.id } }, include: { account: true, category: { include: { parent: true } } }, orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }], take: 200 });
-    return transactions.map((transaction) => this.serializeTransaction(transaction));
+    if (pageValue && !/^[1-9]\d{0,6}$/u.test(pageValue)) throw new BadRequestException("Nieprawidłowy numer strony.");
+    const requestedPage = Number(pageValue ?? "1");
+    const pageSize = 20;
+    const where: Prisma.TransactionWhereInput = { account: { userId: user.id } };
+    const total = await this.prisma.transaction.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(requestedPage, totalPages);
+    const transactions = await this.prisma.transaction.findMany({ where, include: { account: true, category: { include: { parent: true } } }, orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize });
+    return { items: transactions.map((transaction) => this.serializeTransaction(transaction)), page, pageSize, total, totalPages };
+  }
+
+  async exportTransactions(token: DecodedIdToken) {
+    const user = await this.ensureUser(token);
+    await this.materializeDueRecurring(user.id);
+    const transactions = await this.prisma.transaction.findMany({ where: { account: { userId: user.id } }, include: { account: true, category: { include: { parent: true } } }, orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }, { id: "desc" }] });
+    const header = ["Data", "Godzina dodania (PL)", "Rachunek", "Rodzaj", "Kwota", "Waluta", "Nazwa", "Kategoria", "Podkategoria", "Notatka", "Źródło"];
+    const localTime = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" });
+    const lines = transactions.map((transaction) => {
+      const values = [
+        transaction.transactionDate.toISOString().slice(0, 10),
+        transaction.source === "IMPORT" ? "" : localTime.format(transaction.createdAt),
+        transaction.account.name,
+        transaction.amount.gte(0) ? "Wpływ" : "Wydatek",
+        transaction.amount.toFixed(2).replace(".", ","),
+        transaction.currency,
+        transaction.originalDescription,
+        transaction.category?.parent?.name ?? transaction.category?.name ?? "",
+        transaction.category?.parent ? transaction.category.name : "",
+        transaction.note ?? "",
+        transaction.source === "IMPORT" ? "Import" : "Ręczna",
+      ];
+      return values.map((value, index) => csvCell(value, index !== 4)).join(";");
+    });
+    return `\uFEFF${[header.map((value) => csvCell(value)).join(";"), ...lines].join("\r\n")}\r\n`;
   }
 
   async createTransaction(token: DecodedIdToken, dto: CreateTransactionDto) {
@@ -220,6 +345,32 @@ export class AppService {
     });
     if (!transaction) return { scheduled: true };
     return this.serializeTransaction(transaction);
+  }
+
+  async updateTransaction(token: DecodedIdToken, id: string, dto: UpdateTransactionDto) {
+    const user = await this.ensureUser(token);
+    const transaction = await this.prisma.transaction.findFirst({ where: { id, account: { userId: user.id } } });
+    if (!transaction) throw new NotFoundException("Nie znaleziono transakcji.");
+    const account = await this.prisma.account.findFirst({ where: { id: dto.accountId, userId: user.id, archivedAt: null } });
+    if (!account) throw new NotFoundException("Nie znaleziono rachunku.");
+    if (dto.categoryId) {
+      const category = await this.prisma.category.findFirst({ where: { id: dto.categoryId, userId: user.id, archivedAt: null } });
+      if (!category) throw new NotFoundException("Nie znaleziono kategorii.");
+    }
+    const absolute = new Prisma.Decimal(dto.amount);
+    if (absolute.lte(0)) throw new BadRequestException("Kwota musi być większa od zera.");
+    const amount = dto.direction === "EXPENSE" ? absolute.negated() : absolute;
+    const transactionDate = dateOnly(dto.date);
+    if (transaction.source === "IMPORT" && (transaction.accountId !== account.id || !transaction.amount.eq(amount) || transaction.transactionDate.getTime() !== transactionDate.getTime())) {
+      throw new BadRequestException("W transakcji importowanej nie można zmieniać rachunku, daty ani kwoty.");
+    }
+    const description = dto.description.trim();
+    const updated = await this.prisma.transaction.update({
+      where: { id: transaction.id },
+      data: { accountId: account.id, categoryId: dto.categoryId || null, transactionDate, amount, currency: account.currency, originalDescription: description, normalizedDescription: description.toLocaleLowerCase("pl-PL"), note: dto.note?.trim() || null, categoryEdited: true },
+      include: { account: true, category: { include: { parent: true } } },
+    });
+    return this.serializeTransaction(updated);
   }
 
   async deleteTransaction(token: DecodedIdToken, id: string) {

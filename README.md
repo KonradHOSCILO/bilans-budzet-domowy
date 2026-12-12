@@ -2,11 +2,11 @@
 
 Projekt aplikacji webowej przygotowywanej jako część praktyczna pracy inżynierskiej. Użytkownik może importować historię rachunku z plików bankowych, automatycznie przypisać transakcje do kategorii, zaplanować budżet i analizować wydatki. Obsługiwane źródła obejmą CSV, HTML i tekstowe PDF oraz operacje dodawane ręcznie.
 
-Wersja demonstracyjna frontendu: [budzetdomowy-509911.web.app](https://budzetdomowy-509911.web.app).
+Publiczna aplikacja: [budzetdomowy-509911.web.app](https://budzetdomowy-509911.web.app).
 
 ## Stan projektu
 
-Frontend React działa publicznie w Firebase Hosting, a API NestJS w Cloud Run korzysta z PostgreSQL w Cloud SQL. Aplikacja ma rejestrację i logowanie przez Firebase Authentication, pusty pulpit nowego użytkownika, rachunki, ręczne transakcje, godzinę dodania operacji ręcznych, grupy kategorii i podkategorie, miesięczne budżety oraz miesięczne transakcje cykliczne. Dane każdego użytkownika są izolowane przez token Firebase i warstwę API.
+Frontend React działa publicznie w Firebase Hosting, a API NestJS w Cloud Run korzysta z PostgreSQL w Cloud SQL. Aplikacja ma rejestrację i logowanie przez Firebase Authentication, pusty pulpit nowego użytkownika, rachunki, ręczne transakcje, import CSV, HTML i PDF z mBanku oraz Erste, edycję transakcji, historię podzieloną na strony, eksport CSV, grupy kategorii i podkategorie, miesięczne budżety oraz miesięczne transakcje cykliczne. Dane każdego użytkownika są izolowane przez token Firebase i warstwę API. Cloud SQL ma automatyczne kopie zapasowe.
 
 Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
 
@@ -26,9 +26,10 @@ Interfejs jest dostępny pod `http://127.0.0.1:5173`. Widoki demonstracyjne:
 - `/potwierdz-email` — potwierdzenie adresu e-mail;
 - `/reset-hasla` — odzyskiwanie hasła;
 - `/dashboard` — pulpit budżetu;
-- `/transakcje` — historia i dodawanie transakcji;
-- `/budzet` — limity miesięczne i transakcje zaplanowane;
+- `/transakcje` — historia, edycja, eksport CSV i transakcje zaplanowane;
+- `/budzet` — limity miesięczne;
 - `/kategorie` — grupy i podkategorie;
+- `/import` — import operacji bankowych;
 - `/rachunki` — rachunki i portfele;
 - `/ustawienia` — dane konta.
 
@@ -55,6 +56,9 @@ Skrypt pobiera przenośny PostgreSQL do ignorowanego katalogu `.local`, tworzy r
 
 Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model danych, integrację z bankiem, decyzje techniczne i sposób testowania. W repozytorium będą wyłącznie dane demonstracyjne; klucze API, dane logowania i rzeczywiste transakcje nie trafią do GitHuba.
 
-## Następny krok
+## Sprawdzenie zmian
 
-Uruchomić import transakcji z CSV z podglądem, mapowaniem kolumn i wykrywaniem duplikatów. Następnie dodać reguły automatycznej kategoryzacji oraz filtry historii transakcji.
+```powershell
+npm run build
+npm run test:transactions
+```

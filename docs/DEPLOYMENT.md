@@ -1,6 +1,6 @@
 # Plan wdrożenia
 
-Aktualizacja: 2026-10-13.
+Aktualizacja: 2026-11-11.
 
 ## Wybrane środowisko
 
@@ -19,7 +19,7 @@ Cloud Tasks i Cloud Scheduler zostaną dodane tylko wtedy, gdy importy lub okres
 
 Wiadomości potwierdzające adres oraz resetujące hasło wysyła Firebase Authentication z adresu projektu. Nie jest potrzebny zewnętrzny dostawca poczty ani sekret SMTP.
 
-Kod oraz historia zmian znajdują się na GitHubie. Początkowo wdrożenia będą wykonywane ręcznie, aby każdy krok był widoczny i łatwy do odtworzenia. Po ustabilizowaniu projektu dodamy GitHub Actions.
+Kod oraz historia zmian znajdują się w lokalnym repozytorium Git. Repozytorium nie ma jeszcze skonfigurowanego zdalnego adresu GitHub. Wdrożenia są wykonywane ręcznie.
 
 ## Przepływ żądania
 
@@ -80,11 +80,11 @@ Plik `.env.example` zawiera wyłącznie nazwy zmiennych. Sekrety, pliki kont us�
 
 ## Kopie danych
 
-Migracje Prisma i dane demonstracyjne są przechowywane w repozytorium. Przed wersją prezentacyjną wykonujemy logiczny zrzut PostgreSQL oraz próbę odtworzenia. Dzięki temu aplikację można uruchomić lokalnie, gdyby usługa chmurowa była niedostępna.
+Cloud SQL wykonuje automatyczne kopie zapasowe w oknie zaczynającym się o 02:00 UTC i zachowuje siedem ostatnich kopii. Dodatkowa kopia na żądanie z 2026-11-11 zakończyła się powodzeniem przed wdrożeniem edycji transakcji. Przywracania danych z kopii nie testowano jeszcze.
 
 ## Stan konfiguracji
 
-Na 2026-10-13:
+Na 2026-11-11:
 
 - konto zostało uwierzytelnione lokalnie przez Google Cloud CLI;
 - aktywny projekt to `budzetdomowy-509911`;
@@ -106,7 +106,8 @@ Na 2026-10-13:
 - utworzono użytkownika `budget_user`, a dane połączenia zapisano w Secret Manager;
 - utworzono dedykowane konto usługi `budzetdomowy-api` z dostępem tylko do wymaganych zasobów;
 - włączono ochronę instancji przed przypadkowym usunięciem;
-- API działa w usłudze Cloud Run `budzetdomowy-api`, a rewizja `budzetdomowy-api-00005-7gd` obsługuje 100% ruchu;
+- API działa w usłudze Cloud Run `budzetdomowy-api`, a rewizja `budzetdomowy-api-00008-jx2` obsługuje 100% ruchu;
+- włączono automatyczne kopie Cloud SQL i wykonano pierwszą kopię na żądanie;
 - Cloud Scheduler raz dziennie uruchamia generowanie należnych transakcji cyklicznych przez endpoint chroniony sekretem;
 - frontend opublikowano pod `https://budzetdomowy-509911.web.app`;
 - nie zapisano sekretów w repozytorium.

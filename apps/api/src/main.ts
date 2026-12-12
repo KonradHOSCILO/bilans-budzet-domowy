@@ -1,10 +1,12 @@
 import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { json } from "express";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.use(json({ limit: "5mb" }));
   app.setGlobalPrefix("api");
   app.useGlobalPipes(
     new ValidationPipe({

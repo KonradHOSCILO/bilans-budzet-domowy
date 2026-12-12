@@ -15,7 +15,7 @@ import { FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BudgetApp } from "./BudgetApp";
 import { useAuth } from "./AuthContext";
-import { auth, authPersistenceReady } from "./firebase";
+import { auth } from "./firebase";
 
 function Brand() {
   return (
@@ -152,7 +152,6 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
     setFormError("");
 
     try {
-      await authPersistenceReady;
       if (isRegister) {
         const firstName = String(form.get("firstName") ?? "").trim();
         const lastName = String(form.get("lastName") ?? "").trim();
@@ -218,7 +217,6 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
             {isRegister ? "Masz już konto?" : "Nie masz jeszcze konta?"}{" "}
             <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Zaloguj się" : "Załóż konto"}</Link>
           </p>
-          {isRegister && <p className="legal">Tworząc konto, akceptujesz regulamin i politykę prywatności.</p>}
         </div>
     </AuthPage>
   );

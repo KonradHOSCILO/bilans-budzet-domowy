@@ -42,7 +42,7 @@ Ochrona przed wyliczaniem adresów e-mail jest aktywna. Komunikat przy błędnym
 
 ## Sesja i dostęp do danych
 
-Obecny frontend używa trwałości `browserLocalPersistence` z Firebase SDK. SDK przechowuje i automatycznie odświeża token użytkownika. Nasza aplikacja nie zapisuje tokenu ani hasła ręcznie w `localStorage`.
+Frontend korzysta z domyślnej trwałości sesji Firebase SDK w przeglądarce. SDK przechowuje i automatycznie odświeża token użytkownika. Nasza aplikacja nie zapisuje tokenu ani hasła ręcznie w `localStorage`.
 
 Po uruchomieniu API każdy prywatny request będzie zawierał aktualny token ID Firebase. Backend:
 

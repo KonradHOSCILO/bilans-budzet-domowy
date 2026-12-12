@@ -1,6 +1,8 @@
 import {
   BarChart3,
   CalendarClock,
+  Download,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileUp,
@@ -9,7 +11,9 @@ import {
   LogOut,
   Menu,
   Plus,
+  Pencil,
   ReceiptText,
+  Search,
   Settings,
   Trash2,
   WalletCards,
@@ -23,9 +27,10 @@ import {
   updateProfile,
   verifyBeforeUpdateEmail,
 } from "firebase/auth";
-import { FormEvent, type ReactNode, useEffect, useState } from "react";
+import { FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { apiRequest } from "./api";
+import { apiDownload, apiRequest } from "./api";
 import { useAuth } from "./AuthContext";
 import { auth } from "./firebase";
 
@@ -39,7 +44,9 @@ type Account = {
   currency: string;
 };
 
-type Category = { id: string; name: string; color: string; parentId: string | null; parent: Category | null };
+type Category = { id: string; name: string; color: string; parentId: string | null; parent: Category | null; isSystem: boolean };
+type ImportRow = { date: string; bookingDate?: string; description: string; amount: string; bankCategory?: string; counterparty?: string; bankTransactionId?: string; categoryId?: string };
+type ImportPreview = { fileName: string; fileHash: string; format: "CSV" | "HTML" | "PDF"; sourceBank: "MBANK" | "ERSTE"; rows: ImportRow[] };
 
 type Transaction = {
   id: string;
@@ -48,9 +55,12 @@ type Transaction = {
   originalDescription: string;
   source: "MANUAL" | "IMPORT" | "DEMO";
   addedTime: string | null;
+  note: string | null;
   account: Account;
   category: Category | null;
 };
+
+type TransactionPageData = { items: Transaction[]; page: number; pageSize: number; total: number; totalPages: number };
 
 type DashboardData = {
   accountCount: number;
@@ -132,15 +142,115 @@ function categoryName(category: Category) {
   return category.parent ? `${category.parent.name} / ${category.name}` : category.name;
 }
 
+const categoryCollator = new Intl.Collator("pl", { sensitivity: "base" });
+
+function sortCategories(categories: Category[]) {
+  return [...categories].sort((left, right) => {
+    if (left.isSystem !== right.isSystem) return left.isSystem ? -1 : 1;
+    if (!left.parentId && !right.parentId && left.isSystem && right.isSystem) {
+      if (left.name === "Inne") return 1;
+      if (right.name === "Inne") return -1;
+    }
+    return categoryCollator.compare(left.name, right.name);
+  });
+}
+
+function categoryRoots(categories: Category[]) {
+  return sortCategories(categories.filter((category) => !category.parentId));
+}
+
+function categoryChildren(categories: Category[], parentId: string) {
+  return sortCategories(categories.filter((category) => category.parentId === parentId));
+}
+
 function CategoryOptions({ categories }: { categories: Category[] }) {
-  const roots = categories.filter((category) => !category.parentId);
+  const roots = categoryRoots(categories);
   return <>{roots.map((root) => {
-    const children = categories.filter((category) => category.parentId === root.id);
+    const children = categoryChildren(categories, root.id);
     return <optgroup key={root.id} label={root.name}>
       <option value={root.id}>{root.name} (cała grupa)</option>
       {children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}
     </optgroup>;
   })}</>;
+}
+
+function categorySearchKey(value: string) {
+  return value.toLocaleLowerCase("pl").normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
+}
+
+function CategoryPicker({ categories, value, onChange, label }: { categories: Category[]; value: string; onChange: (id: string) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 360, maxHeight: 480 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const selected = categories.find((category) => category.id === value);
+  const query = categorySearchKey(search.trim());
+  const groups = categoryRoots(categories).map((root) => {
+    const rootMatches = categorySearchKey(root.name).includes(query);
+    const children = categoryChildren(categories, root.id).filter((child) => rootMatches || categorySearchKey(child.name).includes(query));
+    return { root, rootMatches, children };
+  }).filter(({ rootMatches, children }) => rootMatches || children.length > 0);
+
+  function toggle() {
+    if (open) { setOpen(false); return; }
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(380, window.innerWidth - 24);
+    const below = window.innerHeight - rect.bottom - 12;
+    const above = rect.top - 12;
+    const showAbove = below < 300 && above > below;
+    const maxHeight = Math.min(480, (showAbove ? above : below) - 8);
+    setPosition({ top: showAbove ? rect.top - maxHeight - 6 : rect.bottom + 6, left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)), width, maxHeight });
+    setSearch("");
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    const scroll = (event: Event) => { if (!panel.current?.contains(event.target as Node)) setOpen(false); };
+    const resize = () => setOpen(false);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("scroll", scroll, true);
+    window.addEventListener("resize", resize);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", scroll, true);
+      window.removeEventListener("resize", resize);
+    };
+  }, [open]);
+
+  function select(id: string) {
+    onChange(id);
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  return <>
+    <button ref={trigger} type="button" className="category-picker-trigger" onClick={toggle} aria-label={label} aria-haspopup="dialog" aria-expanded={open}>
+      <i className="category-picker-dot" style={{ backgroundColor: selected?.color || "#777F79" }}/>
+      <span><strong>{selected?.name || "Wybierz kategorię"}</strong>{selected?.parent && <small>{selected.parent.name}</small>}</span>
+      <ChevronDown size={16}/>
+    </button>
+    {open && createPortal(<div ref={panel} className="category-picker-panel" role="dialog" aria-label={label} style={position}>
+      <div className="category-picker-search"><Search size={17}/><input autoFocus type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Szukaj kategorii..." aria-label="Szukaj kategorii"/></div>
+      <div className="category-picker-list">
+        {groups.map(({ root, rootMatches, children }) => <section key={root.id} className="category-picker-group" style={{ borderLeftColor: root.color }}>
+          <h3><i className="category-picker-dot" style={{ backgroundColor: root.color }}/>{root.name}</h3>
+          {rootMatches && <button type="button" className={`category-picker-option ${value === root.id ? "selected" : ""}`} onClick={() => select(root.id)}><i className="category-picker-dot" style={{ backgroundColor: root.color }}/><span>Cała grupa</span></button>}
+          {children.map((child) => <button key={child.id} type="button" className={`category-picker-option ${value === child.id ? "selected" : ""}`} onClick={() => select(child.id)}><i className="category-picker-dot" style={{ backgroundColor: child.color }}/><span>{child.name}</span></button>)}
+        </section>)}
+        {groups.length === 0 && <p className="category-picker-empty">Nie znaleziono kategorii.</p>}
+      </div>
+    </div>, document.body)}
+  </>;
 }
 
 function Brand() {
@@ -235,16 +345,20 @@ function DashboardPage() {
   );
 }
 
-function TransactionRows({ transactions, onDelete }: { transactions: Transaction[]; onDelete?: (id: string) => void }) {
+function TransactionRows({ transactions, onDelete, onEdit }: { transactions: Transaction[]; onDelete?: (id: string) => void; onEdit?: (transaction: Transaction) => void }) {
   if (transactions.length === 0) return <div className="inline-empty">Nie zapisano jeszcze żadnej transakcji.</div>;
+  const actions = Boolean(onDelete || onEdit);
   return <div className="transactions-table" role="table">
-    <div className="transaction-row table-header" role="row"><span>Transakcja</span><span>Data i godzina</span><span>Kategoria</span><span>Kwota</span>{onDelete && <span />}</div>
-    {transactions.map((transaction) => <div className={`transaction-row ${onDelete ? "with-action" : ""}`} role="row" key={transaction.id}>
+    <div className="transaction-row table-header" role="row"><span>Transakcja</span><span>Data i godzina</span><span>Kategoria</span><span>Kwota</span>{actions && <span />}</div>
+    {transactions.map((transaction) => <div className={`transaction-row ${actions ? "with-action" : ""}`} role="row" key={transaction.id}>
       <div className="merchant"><span className="merchant-icon">{transaction.originalDescription[0]?.toUpperCase()}</span><div><strong>{transaction.originalDescription}</strong><small>{transaction.account.name}</small></div></div>
       <span className="cell-muted transaction-date">{date.format(new Date(transaction.transactionDate))}{transaction.addedTime && <small>dodano o {time.format(new Date(transaction.addedTime))}</small>}</span>
       <span>{transaction.category ? <span className="category-chip"><i style={{ background: transaction.category.color }} />{categoryName(transaction.category)}</span> : <span className="cell-muted">Bez kategorii</span>}</span>
       <strong className={transaction.amount >= 0 ? "amount income" : "amount"}>{money.format(transaction.amount)}</strong>
-      {onDelete && <button className="icon-danger" onClick={() => onDelete(transaction.id)} aria-label="Usuń transakcję"><Trash2 size={16} /></button>}
+      {actions && <div className="transaction-actions">
+        {onEdit && <button className="icon-button" type="button" onClick={() => onEdit(transaction)} aria-label={`Edytuj transakcję ${transaction.originalDescription}`}><Pencil size={16} /></button>}
+        {onDelete && transaction.source === "MANUAL" && <button className="icon-danger" type="button" onClick={() => onDelete(transaction.id)} aria-label={`Usuń transakcję ${transaction.originalDescription}`}><Trash2 size={16} /></button>}
+      </div>}
     </div>)}
   </div>;
 }
@@ -275,19 +389,95 @@ function CategoriesPage() {
   const load = () => apiRequest<Category[]>("/categories").then(setCategories).catch((reason: Error) => setError(reason.message)).finally(() => setLoading(false));
   useEffect(() => { void load(); }, []);
   async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form=event.currentTarget; const data=new FormData(form); try { await apiRequest("/categories", {method:"POST",body:JSON.stringify({name:data.get("name"),color:data.get("color"),parentId:data.get("parentId")||undefined})}); form.reset(); await load(); } catch(reason){setError((reason as Error).message);} }
-  const roots=categories.filter(category=>!category.parentId);
-  return <AppLayout title="Kategorie"><Status loading={loading} error={error && categories.length===0?error:""}/>{!loading&&<div className="content-grid"><section className="panel"><header className="panel-head"><div><h2>Grupy i podkategorie</h2><p>Podkategorie są dostępne w transakcjach i budżetach</p></div></header><div className="category-groups">{roots.map(root=><article key={root.id} className="category-group"><header><i style={{background:root.color}}/><strong>{root.name}</strong></header><div>{categories.filter(category=>category.parentId===root.id).map(category=><span key={category.id}>{category.name}</span>)}</div></article>)}</div></section><section className="panel form-panel"><h2>Nowa kategoria</h2><form className="app-form" onSubmit={submit}><label>Nazwa<input name="name" maxLength={80} required/></label><label>Grupa<select name="parentId"><option value="">Nowa grupa główna</option>{roots.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Kolor<input name="color" type="color" defaultValue="#3D7A68" required/></label>{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">Dodaj kategorię</button></form></section></div>}</AppLayout>;
+  async function remove(category: Category) { if (!window.confirm(`Usunąć kategorię „${category.name}”? Wcześniejsze transakcje zachowają ją w historii.`)) return; try { setError(""); await apiRequest(`/categories/${category.id}`, { method:"DELETE" }); await load(); } catch(reason) { setError((reason as Error).message); } }
+  const roots=categoryRoots(categories);
+  return <AppLayout title="Kategorie">
+    <Status loading={loading} error={error && categories.length===0?error:""}/>
+    {!loading&&<div className="content-grid">
+      <section className="panel">
+        <header className="panel-head"><div><h2>Grupy i podkategorie</h2><p>Własne pozycje mają delikatne zielone tło i można je usunąć. Kategorie bazowe są stałe.</p></div></header>
+        <div className="category-groups">{roots.map(root=><article key={root.id} className={`category-group ${root.isSystem?"":"category-group-custom"}`}>
+          <header><i style={{background:root.color}}/><strong>{root.name}</strong>{!root.isSystem&&<button className="category-remove" onClick={()=>remove(root)} title="Usuń grupę" aria-label={`Usuń grupę ${root.name}`}>×</button>}</header>
+          <div>{categoryChildren(categories,root.id).map(category=><span className={`category-token ${category.isSystem?"":"category-token-custom"}`} key={category.id}>{category.name}{!category.isSystem&&<button className="category-remove" onClick={()=>remove(category)} title="Usuń podkategorię" aria-label={`Usuń podkategorię ${category.name}`}>×</button>}</span>)}</div>
+        </article>)}</div>
+      </section>
+      <section className="panel form-panel"><h2>Nowa kategoria</h2><form className="app-form" onSubmit={submit}>
+        <label>Nazwa<input name="name" maxLength={80} required/></label>
+        <label>Grupa<select name="parentId"><option value="">Nowa grupa główna</option>{roots.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label>Kolor<span className="color-picker"><input name="color" type="color" defaultValue="#3D7A68" required aria-label="Wybierz kolor kategorii"/></span></label>
+        {error&&<p className="form-error">{error}</p>}
+        <button className="primary-button" type="submit">Dodaj kategorię</button>
+      </form></section>
+    </div>}
+  </AppLayout>;
+}
+
+function ImportPage() {
+  const [accounts,setAccounts]=useState<Account[]>([]); const [categories,setCategories]=useState<Category[]>([]); const [accountId,setAccountId]=useState("");
+  const [preview,setPreview]=useState<ImportPreview|null>(null); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [result,setResult]=useState("");
+  const [search,setSearch]=useState(""); const [fileName,setFileName]=useState(""); const [dragging,setDragging]=useState(false);
+  const fileInput=useRef<HTMLInputElement>(null);
+  useEffect(()=>{void Promise.all([apiRequest<Account[]>("/accounts"),apiRequest<Category[]>("/categories")]).then(([a,c])=>{setAccounts(a);setCategories(c);setAccountId(a[0]?.id??"");}).catch((reason:Error)=>setError(reason.message));},[]);
+  const readFile=useCallback(async(file: File) => {
+    if(busy)return;
+    if(!accountId){setError("Najpierw dodaj rachunek.");return;}
+    setError("");setResult("");setPreview(null);setSearch("");setFileName(file.name);
+    if(!/\.(csv|html?|pdf)$/i.test(file.name)){setError("Wybierz plik CSV, HTML lub PDF.");return;}
+    if(file.size>3_000_000){setError("Plik może mieć maksymalnie 3 MB.");return;}
+    setBusy(true);
+    try { const contentBase64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Nie udało się odczytać pliku."));reader.readAsDataURL(file);});
+      const data=await apiRequest<ImportPreview>("/imports/preview",{method:"POST",body:JSON.stringify({fileName:file.name,contentBase64})});setPreview(data);
+    } catch(reason){setError((reason as Error).message);}finally{setBusy(false);}
+  },[accountId,busy]);
+  useEffect(()=>{
+    let depth=0;
+    const hasFiles=(event:DragEvent)=>Array.from(event.dataTransfer?.types??[]).includes("Files");
+    const enter=(event:DragEvent)=>{if(!hasFiles(event))return;event.preventDefault();depth++;setDragging(true);};
+    const over=(event:DragEvent)=>{if(!hasFiles(event))return;event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect="copy";};
+    const leave=(event:DragEvent)=>{if(!hasFiles(event))return;depth=Math.max(0,depth-1);if(depth===0)setDragging(false);};
+    const drop=(event:DragEvent)=>{if(!hasFiles(event))return;event.preventDefault();depth=0;setDragging(false);const file=event.dataTransfer?.files[0];if(file)void readFile(file);};
+    window.addEventListener("dragenter",enter);window.addEventListener("dragover",over);window.addEventListener("dragleave",leave);window.addEventListener("drop",drop);
+    return()=>{window.removeEventListener("dragenter",enter);window.removeEventListener("dragover",over);window.removeEventListener("dragleave",leave);window.removeEventListener("drop",drop);};
+  },[readFile]);
+  async function commit() { if(!preview||!accountId)return;setBusy(true);setError("");try {const data=await apiRequest<{imported:number;duplicates:number;alreadyImported:boolean}>("/imports/commit",{method:"POST",body:JSON.stringify({accountId,fileHash:preview.fileHash,fileName:preview.fileName,format:preview.format,sourceBank:preview.sourceBank,rows:preview.rows})});setResult(data.alreadyImported?"Ten plik został już zaimportowany do wybranego rachunku.":`Zaimportowano ${data.imported} operacji. Pominięto ${data.duplicates} duplikatów.`);setPreview(null);}catch(reason){setError((reason as Error).message);}finally{setBusy(false);} }
+  const fallback=categories.find(category=>category.name==="Inne kategorie")?.id??"";
+  const query=search.trim().toLocaleLowerCase("pl");
+  const visibleRows=preview?.rows.map((row,index)=>({row,index})).filter(({row})=>{
+    if(!query)return true;
+    const assigned=categories.find(category=>category.id===(row.categoryId||fallback));
+    return [row.date,row.description,row.amount,row.bankCategory,row.counterparty,assigned?categoryName(assigned):""].some(value=>value?.toLocaleLowerCase("pl").includes(query));
+  })??[];
+  return <AppLayout title="Import transakcji"><div className="import-layout">
+    <section className="panel form-panel"><h2>1. Wybierz rachunek i plik</h2><p className="form-description">Obsługiwane eksporty mBank i Erste: CSV oraz PDF, a w mBank również HTML.</p>
+      <div className="app-form"><label>Rachunek<select value={accountId} onChange={event=>setAccountId(event.target.value)}>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+        <div className="import-file-field"><span>Plik bankowy</span><input ref={fileInput} className="import-file-input" type="file" accept=".csv,.html,.htm,.pdf" disabled={busy||!accountId} onChange={event=>{const file=event.target.files?.[0];if(file)void readFile(file);event.target.value="";}}/>
+          <button type="button" className="import-dropzone" disabled={busy||!accountId} onClick={()=>fileInput.current?.click()}><FileUp size={27}/><strong>Przeciągnij plik lub kliknij, aby go wybrać</strong><small>CSV, PDF lub HTML · maksymalnie 3 MB</small></button>
+          {fileName&&<small className="import-file-name">Wybrany plik: {fileName}</small>}
+        </div>
+      </div>
+      {!accountId&&<p>Najpierw <Link to="/rachunki">dodaj rachunek</Link>.</p>}{busy&&<p>Przetwarzanie pliku...</p>}{error&&<p className="form-error">{error}</p>}{result&&<p className="form-success">{result}</p>}
+    </section>
+    {preview&&<section className="panel import-review"><header className="panel-head"><div><h2>2. Sprawdź operacje i kategorie</h2><p>{preview.sourceBank==="MBANK"?"mBank":"Erste"} · {preview.fileName} · {preview.rows.length} operacji. Kategorie można zmienić przed zapisem.</p></div></header>
+      <div className="import-search"><Search size={17}/><input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Szukaj operacji, kwoty lub kategorii" aria-label="Szukaj operacji"/><span>{visibleRows.length} z {preview.rows.length}</span></div>
+      <div className="import-table-wrap"><table className="import-table"><thead><tr><th>Data</th><th>Operacja</th><th>Kwota</th><th>Kategoria</th></tr></thead><tbody>{visibleRows.map(({row,index})=><tr key={`${index}-${row.date}`}><td>{row.date}</td><td><strong>{row.description}</strong>{row.bankCategory&&<small>Bank: {row.bankCategory}</small>}</td><td className={Number(row.amount)>=0?"income":""}>{money.format(Number(row.amount))}</td><td><CategoryPicker categories={categories} label={`Kategoria operacji ${index+1}`} value={row.categoryId||fallback} onChange={id=>setPreview(current=>current?{...current,rows:current.rows.map((item,i)=>i===index?{...item,categoryId:id}:item)}:current)}/></td></tr>)}</tbody></table>{visibleRows.length===0&&<p className="import-no-results">Nie znaleziono pasujących operacji.</p>}</div>
+      <div className="import-footer"><span>Nieprzypisane operacje trafią do „Inne kategorie”.</span><button className="primary-button" onClick={()=>void commit()} disabled={busy||!accountId}>Importuj {preview.rows.length} operacji</button></div>
+    </section>}
+  </div>{dragging&&<div className="import-drag-overlay" aria-hidden="true"><div><FileUp size={42}/><strong>Upuść plik, aby rozpocząć import</strong><span>CSV, PDF lub HTML</span></div></div>}</AppLayout>;
 }
 
 function TransactionsPage() {
   const [activeTab,setActiveTab]=useState<"history"|"scheduled">("history");
   const [accounts,setAccounts]=useState<Account[]>([]); const [categories,setCategories]=useState<Category[]>([]); const [transactions,setTransactions]=useState<Transaction[]>([]); const [recurring,setRecurring]=useState<RecurringTransaction[]>([]); const [recurringMonthly,setRecurringMonthly]=useState(false); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [message,setMessage]=useState("");
-  const load=async()=>{try{const [a,c,t,r]=await Promise.all([apiRequest<Account[]>("/accounts"),apiRequest<Category[]>("/categories"),apiRequest<Transaction[]>("/transactions"),apiRequest<RecurringTransaction[]>("/recurring-transactions")]);setAccounts(a);setCategories(c);setTransactions(t);setRecurring(r);}catch(reason){setError((reason as Error).message);}finally{setLoading(false);}};
-  useEffect(()=>{void load();},[]);
-  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setError("");setMessage("");const form=event.currentTarget;const data=new FormData(form);const transactionDate=recurringMonthly?data.get("date"):currentDateValue();try{await apiRequest("/transactions",{method:"POST",body:JSON.stringify({accountId:data.get("accountId"),categoryId:data.get("categoryId")||undefined,direction:data.get("direction"),amount:data.get("amount"),date:transactionDate,description:data.get("description"),note:data.get("note")||undefined,recurringMonthly})});form.reset();setRecurringMonthly(false);setMessage(recurringMonthly?"Transakcja i miesięczna powtarzalność zostały zapisane.":"Transakcja została zapisana.");await load();}catch(reason){setError((reason as Error).message);}}
-  async function remove(id:string){if(!window.confirm("Usunąć tę ręczną transakcję?"))return;try{await apiRequest(`/transactions/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}}
-  async function toggleRecurring(rule:RecurringTransaction){try{await apiRequest(`/recurring-transactions/${rule.id}`,{method:"PATCH",body:JSON.stringify({active:!rule.active})});await load();}catch(reason){setError((reason as Error).message);}}
-  async function removeRecurring(id:string){if(!window.confirm("Usunąć tę powtarzalność? Istniejące transakcje pozostaną bez zmian."))return;try{await apiRequest(`/recurring-transactions/${id}`,{method:"DELETE"});await load();}catch(reason){setError((reason as Error).message);}}
+  const [editing,setEditing]=useState<Transaction|null>(null);
+  const [page,setPage]=useState(1);
+  const [pageData,setPageData]=useState<TransactionPageData|null>(null);
+  const load=async(requestedPage=page)=>{setLoading(true);try{const [a,c,t,r]=await Promise.all([apiRequest<Account[]>("/accounts"),apiRequest<Category[]>("/categories"),apiRequest<TransactionPageData>(`/transactions?page=${requestedPage}`),apiRequest<RecurringTransaction[]>("/recurring-transactions")]);setAccounts(a);setCategories(c);setTransactions(t.items);setPageData(t);setPage(t.page);setRecurring(r);setError("");}catch(reason){setError((reason as Error).message);}finally{setLoading(false);}};
+  useEffect(()=>{void load(1);},[]);
+  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setError("");setMessage("");const form=event.currentTarget;const data=new FormData(form);const imported=editing?.source==="IMPORT";const payload={accountId:imported?editing.account.id:data.get("accountId"),categoryId:data.get("categoryId")||undefined,direction:imported?(editing.amount<0?"EXPENSE":"INCOME"):data.get("direction"),amount:imported?Math.abs(editing.amount).toFixed(2):data.get("amount"),date:editing?data.get("date"):(recurringMonthly?data.get("date"):currentDateValue()),description:data.get("description"),note:data.get("note")||undefined};try{await apiRequest(editing?`/transactions/${editing.id}`:"/transactions",{method:editing?"PATCH":"POST",body:JSON.stringify(editing?payload:{...payload,recurringMonthly})});if(!editing){form.reset();setRecurringMonthly(false);}setEditing(null);setMessage(editing?"Transakcja została zaktualizowana.":recurringMonthly?"Transakcja i miesięczna powtarzalność zostały zapisane.":"Transakcja została zapisana.");await load(page);}catch(reason){setError((reason as Error).message);}}
+  async function remove(id:string){if(!window.confirm("Usunąć tę ręczną transakcję?"))return;try{await apiRequest(`/transactions/${id}`,{method:"DELETE"});if(editing?.id===id)setEditing(null);await load(page);}catch(reason){setError((reason as Error).message);}}
+  async function toggleRecurring(rule:RecurringTransaction){try{await apiRequest(`/recurring-transactions/${rule.id}`,{method:"PATCH",body:JSON.stringify({active:!rule.active})});await load(page);}catch(reason){setError((reason as Error).message);}}
+  async function removeRecurring(id:string){if(!window.confirm("Usunąć tę powtarzalność? Istniejące transakcje pozostaną bez zmian."))return;try{await apiRequest(`/recurring-transactions/${id}`,{method:"DELETE"});await load(page);}catch(reason){setError((reason as Error).message);}}
+  async function exportCsv(){setError("");try{const blob=await apiDownload("/transactions/export");const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="transakcje.csv";document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(reason){setError((reason as Error).message);}}
   return <AppLayout title="Transakcje">
     <div className="page-tabs" role="tablist">
       <button className={activeTab==="history"?"active":""} onClick={()=>setActiveTab("history")}><ReceiptText size={17}/> Historia transakcji</button>
@@ -295,17 +485,16 @@ function TransactionsPage() {
     </div>
     <Status loading={loading} error={error&&transactions.length===0?error:""}/>
     {!loading&&(accounts.length===0?<section className="panel empty-state"><WalletCards size={32}/><h2>Najpierw dodaj rachunek</h2><p>Każda transakcja musi należeć do rachunku.</p><Link className="primary-compact button-link" to="/rachunki">Dodaj rachunek</Link></section>:activeTab==="history"?<div className="content-grid transaction-layout">
-      <section className="panel"><header className="panel-head"><div><h2>Historia transakcji</h2><p>Ręczne operacje mają godzinę dodania, importowane pokazują tylko datę</p></div></header><TransactionRows transactions={transactions} onDelete={remove}/></section>
-      <section className="panel form-panel"><h2>Dodaj transakcję</h2><form className="app-form" onSubmit={submit}>
-        <label>Rodzaj<select name="direction" defaultValue="EXPENSE"><option value="EXPENSE">Wydatek</option><option value="INCOME">Wpływ</option></select></label>
-        <label>Rachunek<select name="accountId" required>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
-        <label>Kwota<input name="amount" type="number" min="0.01" step="0.01" required/></label>
-        <label>Nazwa<input name="description" maxLength={500} required/></label>
-        <label>Kategoria<select name="categoryId"><option value="">Bez kategorii</option><CategoryOptions categories={categories}/></select></label>
-        <label>Notatka<textarea name="note" maxLength={1000}/></label>
-        <label className="checkbox-field"><input name="recurringMonthly" type="checkbox" checked={recurringMonthly} onChange={event=>setRecurringMonthly(event.target.checked)}/><span><strong>Powtarzaj co miesiąc</strong><small>Transakcja pojawi się automatycznie w wybranym dniu każdego miesiąca.</small></span></label>
-        {recurringMonthly&&<label className="recurring-date">Data transakcji<input name="date" type="date" defaultValue={currentDateValue()} required/><small>Ta data wyznacza dzień pierwszej i kolejnych transakcji.</small></label>}
-        {message&&<p className="form-success">{message}</p>}{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">Zapisz transakcję</button>
+      <section className="panel"><header className="panel-head"><div><h2>Historia transakcji</h2><p>Ręczne operacje mają godzinę dodania, importowane pokazują tylko datę</p></div><button className="outline-button" type="button" onClick={()=>void exportCsv()}><Download size={16}/> Eksport CSV</button></header><TransactionRows transactions={transactions} onDelete={remove} onEdit={transaction=>{setEditing(transaction);setRecurringMonthly(false);setMessage("");document.getElementById("transaction-form")?.scrollIntoView({behavior:"smooth",block:"start"});}}/>{pageData&&pageData.total>0&&<div className="transaction-pagination"><span>{(pageData.page-1)*pageData.pageSize+1} do {Math.min(pageData.page*pageData.pageSize,pageData.total)} z {pageData.total}</span><div><button type="button" disabled={pageData.page<=1||loading} onClick={()=>void load(pageData.page-1)}><ChevronLeft size={16}/> Poprzednia</button><span>Strona {pageData.page} z {pageData.totalPages}</span><button type="button" disabled={pageData.page>=pageData.totalPages||loading} onClick={()=>void load(pageData.page+1)}>Następna <ChevronRight size={16}/></button></div></div>}</section>
+      <section className="panel form-panel" id="transaction-form"><h2>{editing?"Edytuj transakcję":"Dodaj transakcję"}</h2>{editing?.source==="IMPORT"&&<p className="form-hint">Dla importowanej operacji możesz zmienić nazwę, kategorię i notatkę. Data, kwota i rachunek pozostają zgodne z plikiem bankowym.</p>}{editing?.source==="MANUAL"&&<p className="form-hint">Zmiana tej operacji nie zmienia przyszłych transakcji cyklicznych.</p>}<form key={editing?.id||"new"} className="app-form" onSubmit={submit}>
+        <label>Rodzaj<select name="direction" defaultValue={editing?(editing.amount<0?"EXPENSE":"INCOME"):"EXPENSE"} disabled={editing?.source==="IMPORT"}><option value="EXPENSE">Wydatek</option><option value="INCOME">Wpływ</option></select></label>
+        <label>Rachunek<select name="accountId" defaultValue={editing?.account.id} disabled={editing?.source==="IMPORT"} required>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+        <label>Kwota<input name="amount" type="number" min="0.01" step="0.01" defaultValue={editing?Math.abs(editing.amount).toFixed(2):undefined} readOnly={editing?.source==="IMPORT"} required/></label>
+        <label>Nazwa<input name="description" defaultValue={editing?.originalDescription} maxLength={500} required/></label>
+        <label>Kategoria<select name="categoryId" defaultValue={editing?.category?.id||""}><option value="">Bez kategorii</option><CategoryOptions categories={categories}/></select></label>
+        <label>Notatka<textarea name="note" defaultValue={editing?.note||""} maxLength={1000}/></label>
+        {editing?<label>Data transakcji<input name="date" type="date" defaultValue={editing.transactionDate.slice(0,10)} readOnly={editing.source==="IMPORT"} required/></label>:<><label className="checkbox-field"><input name="recurringMonthly" type="checkbox" checked={recurringMonthly} onChange={event=>setRecurringMonthly(event.target.checked)}/><span><strong>Powtarzaj co miesiąc</strong><small>Transakcja pojawi się automatycznie w wybranym dniu każdego miesiąca.</small></span></label>{recurringMonthly&&<label className="recurring-date">Data transakcji<input name="date" type="date" defaultValue={currentDateValue()} required/><small>Ta data wyznacza dzień pierwszej i kolejnych transakcji.</small></label>}</>}
+        {message&&<p className="form-success">{message}</p>}{error&&<p className="form-error">{error}</p>}<button className="primary-button" type="submit">{editing?"Zapisz zmiany":"Zapisz transakcję"}</button>{editing&&<button className="outline-button" type="button" onClick={()=>{setEditing(null);setError("");}}>Anuluj edycję</button>}
       </form></section>
     </div>:<section className="panel scheduled-panel">
       <header className="panel-head"><div><h2>Transakcje zaplanowane</h2><p>Miesięczne wpływy i wydatki utworzone w formularzu transakcji</p></div><button onClick={()=>setActiveTab("history")}><Plus size={15}/> Dodaj transakcję</button></header>
@@ -403,5 +592,6 @@ export function BudgetApp() {
   if(path==="/transakcje")return <TransactionsPage/>;
   if(path==="/ustawienia")return <SettingsPage/>;
   if(path==="/budzet")return <BudgetPage/>;
-  return <PlaceholderPage title="Import" description="Import CSV, HTML i PDF uruchomimy na działającym modelu transakcji." icon={<FileUp size={34}/>}/>;
+  if(path==="/import")return <ImportPage/>;
+  return <PlaceholderPage title="Nie znaleziono strony" description="Wybierz stronę z menu." icon={<FileUp size={34}/>}/>;
 }

@@ -146,6 +146,7 @@ model Category {
   name       String    @db.VarChar(80)
   color      String    @db.VarChar(7)
   icon       String?   @db.VarChar(50)
+  isSystem   Boolean   @default(false) @map("is_system")
   createdAt  DateTime  @default(now()) @map("created_at")
   archivedAt DateTime? @map("archived_at")
 

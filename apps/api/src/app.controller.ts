@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Headers, Param, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Headers, Param, Patch, Post, Query } from "@nestjs/common";
 import { DecodedIdToken } from "firebase-admin/auth";
 import { AppService } from "./app.service";
 import { CurrentUser } from "./auth/current-user.decorator";
 import { Public } from "./auth/public.decorator";
-import { CreateAccountDto, CreateCategoryDto, CreateTransactionDto, UpdateProfileDto, UpdateRecurringTransactionDto, UpsertBudgetDto } from "./dto";
+import { CommitImportDto, CreateAccountDto, CreateCategoryDto, CreateTransactionDto, PreviewImportDto, UpdateProfileDto, UpdateRecurringTransactionDto, UpdateTransactionDto, UpsertBudgetDto } from "./dto";
 
 @Controller()
 export class AppController {
@@ -51,14 +51,42 @@ export class AppController {
     return this.service.createCategory(token, dto);
   }
 
+  @Delete("categories/:id")
+  deleteCategory(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
+    return this.service.deleteCategory(token, id);
+  }
+
+  @Post("imports/preview")
+  previewImport(@CurrentUser() token: DecodedIdToken, @Body() dto: PreviewImportDto) {
+    return this.service.previewImport(token, dto.fileName, dto.contentBase64);
+  }
+
+  @Post("imports/commit")
+  commitImport(@CurrentUser() token: DecodedIdToken, @Body() dto: CommitImportDto) {
+    return this.service.commitImport(token, dto);
+  }
+
   @Get("transactions")
-  transactions(@CurrentUser() token: DecodedIdToken) {
-    return this.service.listTransactions(token);
+  transactions(@CurrentUser() token: DecodedIdToken, @Query("page") page?: string) {
+    return this.service.listTransactions(token, page);
+  }
+
+  @Get("transactions/export")
+  @Header("Content-Type", "text/csv; charset=utf-8")
+  @Header("Content-Disposition", 'attachment; filename="transakcje.csv"')
+  @Header("Cache-Control", "private, no-store")
+  exportTransactions(@CurrentUser() token: DecodedIdToken) {
+    return this.service.exportTransactions(token);
   }
 
   @Post("transactions")
   createTransaction(@CurrentUser() token: DecodedIdToken, @Body() dto: CreateTransactionDto) {
     return this.service.createTransaction(token, dto);
+  }
+
+  @Patch("transactions/:id")
+  updateTransaction(@CurrentUser() token: DecodedIdToken, @Param("id") id: string, @Body() dto: UpdateTransactionDto) {
+    return this.service.updateTransaction(token, id, dto);
   }
 
   @Delete("transactions/:id")

@@ -1,0 +1,10 @@
+node_modules/
+.git/
+.local/
+.env
+.env.*
+apps/web/dist/
+apps/api/dist/
+tmp/
+output/
+*.log
