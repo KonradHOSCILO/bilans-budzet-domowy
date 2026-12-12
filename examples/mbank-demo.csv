@@ -1,0 +1,22 @@
+#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota
+2026-12-01;Wynagrodzenie;Demo;Wynagrodzenie;5 800,00 PLN
+2026-12-01;Mieszkanie za grudzień;Demo;;-1 800,00 PLN
+2026-12-02;Zakupy osiedlowe;Demo;Spożywcze;-60,20 PLN
+2026-12-02;Bilet do centrum;Demo;Transport;-5,00 PLN
+2026-12-02;Bilet do centrum;Demo;Transport;-5,00 PLN
+2026-12-03;Paliwo;Demo;Samochód;-175,00 PLN
+2026-12-03;Kino;Demo;;-38,00 PLN
+2026-12-04;Internet;Demo;;-55,00 PLN
+2026-12-04;Apteka;Demo;;-26,90 PLN
+2026-12-05;Bilet na basen;Demo;Sport;-24,00 PLN
+2026-12-05;Zakupy na targu;Demo;Żywność;-44,80 PLN
+2026-12-06;Prezent;Demo;;-55,50 PLN
+2026-12-06;Pizza;Demo;;-43,00 PLN
+2026-12-07;Bilet miesięczny;Demo;Transport;-110,00 PLN
+2026-12-07;Zajęcia językowe;Demo;Edukacja;-120,00 PLN
+2026-12-08;Bilet na mecz;Demo;Sport;-80,00 PLN
+2026-12-08;Restauracja;Demo;;-75,00 PLN
+2026-12-09;Książki;Demo;Hobby;-56,00 PLN
+2026-12-10;Zakupy na weekend;Demo;Spożywcze;-98,50 PLN
+2026-12-11;Telefon;Demo;;-49,00 PLN
+2026-12-12;Przelew od znajomego;Demo;Wpływy;100,00 PLN

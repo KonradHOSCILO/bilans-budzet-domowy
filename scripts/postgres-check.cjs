@@ -2,7 +2,7 @@ const path = require("node:path");
 const dotenv = require("dotenv");
 const { PrismaClient } = require("@prisma/client");
 
-dotenv.config({ path: path.join(__dirname, "..", ".env") });
+dotenv.config({ path: path.join(__dirname, "..", ".env"), quiet: true });
 
 const expectedTables = [
   "accounts",
@@ -12,8 +12,7 @@ const expectedTables = [
   "category_rules",
   "import_jobs",
   "import_rows",
-  "saving_goal_contributions",
-  "saving_goals",
+  "recurring_transactions",
   "transactions",
   "users",
 ];

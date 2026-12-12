@@ -5,6 +5,8 @@ coverage/
 *.tsbuildinfo
 output/
 tmp/
+docs/PRZEWODNIK_TECHNICZNY_BILANS.md
+scripts/build_guide_pdf.py
 
 # Local development services
 .local/

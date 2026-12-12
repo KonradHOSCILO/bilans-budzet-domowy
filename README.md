@@ -1,64 +1,50 @@
-# Aplikacja do zarządzania budżetem domowym
+# Bilans
 
-Projekt aplikacji webowej przygotowywanej jako część praktyczna pracy inżynierskiej. Użytkownik może importować historię rachunku z plików bankowych, automatycznie przypisać transakcje do kategorii, zaplanować budżet i analizować wydatki. Obsługiwane źródła obejmą CSV, HTML i tekstowe PDF oraz operacje dodawane ręcznie.
+Bilans służy do prowadzenia budżetu domowego w złotych. Po potwierdzeniu adresu e-mail użytkownik zakłada rachunek, dodaje operacje ręcznie albo importuje wyciąg. Na pulpicie widzi stan rachunków, wpływy, wydatki i bilans miesiąca. Dla kategorii lub podkategorii może ustawić limit wydatków.
 
-Publiczna aplikacja: [budzetdomowy-509911.web.app](https://budzetdomowy-509911.web.app).
+## Uruchomienie lokalne
 
-## Stan projektu
+W trybie prezentacji NestJS udostępnia interfejs React i API pod [http://localhost:8080](http://localhost:8080). PostgreSQL przechowuje dane na tym komputerze. Logowanie i sprawdzanie ważności sesji przez Firebase wymagają internetu. Lokalne rachunki są niezależne od danych w Cloud SQL.
 
-Frontend React działa publicznie w Firebase Hosting, a API NestJS w Cloud Run korzysta z PostgreSQL w Cloud SQL. Aplikacja ma rejestrację i logowanie przez Firebase Authentication, pusty pulpit nowego użytkownika, rachunki, ręczne transakcje, import CSV, HTML i PDF z mBanku oraz Erste, edycję transakcji, historię podzieloną na strony, eksport CSV, grupy kategorii i podkategorie, miesięczne budżety oraz miesięczne transakcje cykliczne. Dane każdego użytkownika są izolowane przez token Firebase i warstwę API. Cloud SQL ma automatyczne kopie zapasowe.
+### Przygotowanie po sklonowaniu
 
-Zakres, architektura, kryteria ukończenia i harmonogram są w [planie projektu](docs/PLAN.md), a wymagania formalne w [analizie zasad uczelni](docs/WYMAGANIA_UCZELNI.md). Skrócone ustalenia znajdują się w [ustaleniach projektowych](docs/USTALENIA_DO_PRACY.md), projekt importu w [module importu bankowego](docs/BANK_IMPORT.md), model danych w [projekcie bazy](docs/DATABASE.md), a bezpieczeństwo kont w [projekcie uwierzytelniania](docs/AUTHENTICATION.md). Sposób publikacji opisuje [plan wdrożenia](docs/DEPLOYMENT.md), wygląd aplikacji [projekt interfejsu](docs/INTERFEJS.md), a podgląd kont i danych [instrukcja paneli administracyjnych](docs/PANEL_ADMINISTRACYJNY.md). [Dziennik prac](docs/DZIENNIK_PRAC.md) zapisuje wykonane zmiany, ich cel i sposób sprawdzenia.
+1. Zainstaluj Node.js 22.16 lub nowszą wersję z linii 22 i wykonaj `npm ci` w katalogu głównym.
+2. Na Windowsie polecenie `npm run db:setup` przygotuje przenośny PostgreSQL i plik `.env`. Przy własnej instalacji PostgreSQL skonfiguruj lokalne połączenie według [.env.example](.env.example). Użyj osobnej, pustej bazy.
+3. Zastosuj migracje poleceniem `npx prisma migrate deploy --schema apps/api/prisma/schema.prisma`.
+4. W projekcie Firebase włącz logowanie e-mailem i hasłem. Dodaj `localhost` do autoryzowanych domen. Zapisz konfigurację aplikacji internetowej w `apps/web/.env.local` według [wzoru](apps/web/.env.example). Przy ograniczeniu klucza do domen dopuść `http://localhost:8080/*`.
+5. Do uruchomienia z Google Cloud CLI użyj `gcloud auth login` na koncie z dostępem do Firebase Authentication w tym projekcie. Konto serwerowe musi mieć możliwość sprawdzenia użytkownika i stanu sesji. Klucze prywatne pozostają poza projektem.
+6. Zbuduj obie części poleceniem `npm run build`. Powtórz je po zmianach w kodzie lub konfiguracji interfejsu.
 
-## Uruchomienie interfejsu
-
-Wymagany jest Node.js 22. Po sklonowaniu repozytorium:
-
-```powershell
-npm install
-npm run dev:web
-```
-
-Interfejs jest dostępny pod `http://127.0.0.1:5173`. Widoki demonstracyjne:
-
-- `/login` — logowanie;
-- `/register` — rejestracja;
-- `/potwierdz-email` — potwierdzenie adresu e-mail;
-- `/reset-hasla` — odzyskiwanie hasła;
-- `/dashboard` — pulpit budżetu;
-- `/transakcje` — historia, edycja, eksport CSV i transakcje zaplanowane;
-- `/budzet` — limity miesięczne;
-- `/kategorie` — grupy i podkategorie;
-- `/import` — import operacji bankowych;
-- `/rachunki` — rachunki i portfele;
-- `/ustawienia` — dane konta.
-
-## PostgreSQL do prac deweloperskich
-
-Pierwsze przygotowanie bazy na Windows:
-
-```powershell
-npm run db:setup
-npm run db:migrate
-```
-
-Kolejne uruchomienia i zatrzymanie:
+### Kolejne uruchomienia
 
 ```powershell
 npm run db:start
 npm run db:check
-npm run db:stop
+npm run start:local -- --gcloud
 ```
 
-Skrypt pobiera przenośny PostgreSQL do ignorowanego katalogu `.local`, tworzy rolę `budget_user`, bazy `budget_db` i `budget_shadow` oraz zapisuje losowe hasła w ignorowanych plikach lokalnych. PostgreSQL nasłuchuje wyłącznie na `127.0.0.1:5432`. Służy wyłącznie do przygotowania i sprawdzania migracji. Publiczna aplikacja korzysta z Cloud SQL for PostgreSQL przez API uruchomione w Cloud Run.
+Otwórz [localhost:8080](http://localhost:8080). Skrypt z opcją `--gcloud` pobiera krótkotrwały token z aktywnego konta CLI. Bez tej opcji używa domyślnych poświadczeń Google (ADC). W obu wariantach użytkownik loguje się do aplikacji przez Firebase. Aby zakończyć pokaz, zatrzymaj serwer klawiszami Ctrl+C i wykonaj `npm run db:stop`. Polecenia `db:start` i `db:stop` dotyczą przenośnej bazy z tego projektu.
 
-## Dokumentacja projektu
+## Próba na danych przykładowych
 
-Wraz z implementacją będą powstawać dokumenty opisujące uruchomienie, model danych, integrację z bankiem, decyzje techniczne i sposób testowania. W repozytorium będą wyłącznie dane demonstracyjne; klucze API, dane logowania i rzeczywiste transakcje nie trafią do GitHuba.
+1. Utwórz pusty rachunek z saldem 0 zł. W zakładce Import wybierz [fikcyjny wyciąg mBanku](examples/mbank-demo.csv).
+2. Wyszukaj „Mieszkanie za grudzień” i przypisz do „Czynsz i wynajem”. Zatwierdź wszystkie 21 operacji. Dwa identyczne bilety z 2 grudnia to dwa osobne zakupy.
+3. Sprawdź drugą stronę historii. Powinna zawierać jedną pozycję. Wczytaj plik ponownie na ten sam rachunek i sprawdź, czy liczba operacji pozostała bez zmian.
+4. W budżecie na grudzień 2026 ustaw 200 zł dla grupy Żywność. Wydatki wynoszą 203,50 zł. Następnie podnieś limit i porównaj kolor paska.
+5. Wyeksportuj historię do CSV. Importowane pozycje mają datę bez godziny dodania.
 
-## Sprawdzenie zmian
+## Zakres i ograniczenia
 
-```powershell
-npm run build
-npm run test:transactions
-```
+| Obszar | Działanie |
+| --- | --- |
+| Import | mBank obsługuje CSV, HTML i tekstowe PDF. Erste obsługuje CSV i tekstowe PDF. Maksymalnie 3 MB i 500 operacji w pliku. |
+| Kategorie | Sugestie wynikają z kategorii banku, opisu i kontrahenta. Przed zapisem można je poprawić. |
+| Historia | 20 pozycji na stronie. Przy imporcie użytkownik może poprawić nazwę, notatkę i kategorię. Data i kwota pozostają zgodne z wyciągiem. |
+| Operacje cykliczne | API uzupełnia należne operacje m.in. przy otwarciu pulpitu. Gdy wybrany dzień nie występuje w danym miesiącu, wybiera ostatni dzień miesiąca. |
+
+## Kod i testowanie
+
+- [Interfejs](apps/web/src) korzysta z React i TypeScript.
+- [API](apps/api/src) korzysta z NestJS. [Model Prisma](apps/api/prisma/schema.prisma) opisuje tabele PostgreSQL.
+- [Testy](apps/api/test) uruchamia się przez `npm test` przy zatrzymanym serwerze. Obejmują import, duplikaty, edycję, stronicowanie, dostęp do danych i eksport.
+- [Wdrożenie](docs/DEPLOYMENT.md) opisuje różnice między pokazem lokalnym a wcześniejszą konfiguracją w chmurze. Pozostałe dokumenty planistyczne opisują też pomysły spoza obecnego zakresu.

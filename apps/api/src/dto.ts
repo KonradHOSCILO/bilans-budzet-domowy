@@ -1,5 +1,18 @@
 import { AccountType } from "@prisma/client";
-import { IsArray, IsBoolean, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested, ArrayMaxSize } from "class-validator";
+import {
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  ValidateNested,
+  ArrayMaxSize,
+} from "class-validator";
 import { Type } from "class-transformer";
 
 export class UpdateProfileDto {
@@ -149,5 +162,9 @@ export class CommitImportDto {
   @IsString() @IsNotEmpty() @MaxLength(255) fileName: string;
   @IsIn(["CSV", "HTML", "PDF"]) format: "CSV" | "HTML" | "PDF";
   @IsIn(["MBANK", "ERSTE"]) sourceBank: "MBANK" | "ERSTE";
-  @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CommitImportRowDto) rows: CommitImportRowDto[];
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CommitImportRowDto)
+  rows: CommitImportRowDto[];
 }

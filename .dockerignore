@@ -6,3 +6,9 @@ apps/api/dist
 .env
 .env.*
 *.log
+tmp
+output
+docs
+scripts/build_guide_pdf.py
+**/.env*
+**/*service-account*.json

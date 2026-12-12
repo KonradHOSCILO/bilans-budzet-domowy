@@ -27,10 +27,16 @@ if (-not (Test-Path (Join-Path $binaryDirectory "bin\postgres.exe"))) {
         throw "Suma kontrolna archiwum PostgreSQL jest nieprawidłowa."
     }
 
-    Remove-Item -LiteralPath $artifactDirectory -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $artifactDirectory, $binaryDirectory | Out-Null
-    Expand-Archive -LiteralPath $archivePath -DestinationPath $artifactDirectory -Force
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
     $txzPath = Join-Path $artifactDirectory "postgres-windows-x86_64.txz"
+    try {
+        $entry = $archive.GetEntry("postgres-windows-x86_64.txz")
+        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $txzPath, $true)
+    } finally {
+        $archive.Dispose()
+    }
     & tar.exe -xf $txzPath -C $binaryDirectory
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $binaryDirectory "bin\postgres.exe"))) {
         throw "Nie udało się rozpakować PostgreSQL."
@@ -41,8 +47,8 @@ $binDirectory = Join-Path $binaryDirectory "bin"
 $initdb = Join-Path $binDirectory "initdb.exe"
 
 if (-not (Test-Path (Join-Path $dataDirectory "PG_VERSION"))) {
-    if (Test-Path $dataDirectory) {
-        Remove-Item -LiteralPath $dataDirectory -Recurse -Force
+    if ((Test-Path -LiteralPath $dataDirectory) -or (Test-Path -LiteralPath $envPath)) {
+        throw "Istnieje katalog danych lub plik .env. Sprawdz konfiguracje przed utworzeniem nowej bazy."
     }
     $adminPassword = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
     $appPassword = [guid]::NewGuid().ToString("N")

@@ -3,7 +3,17 @@ import { DecodedIdToken } from "firebase-admin/auth";
 import { AppService } from "./app.service";
 import { CurrentUser } from "./auth/current-user.decorator";
 import { Public } from "./auth/public.decorator";
-import { CommitImportDto, CreateAccountDto, CreateCategoryDto, CreateTransactionDto, PreviewImportDto, UpdateProfileDto, UpdateRecurringTransactionDto, UpdateTransactionDto, UpsertBudgetDto } from "./dto";
+import {
+  CommitImportDto,
+  CreateAccountDto,
+  CreateCategoryDto,
+  CreateTransactionDto,
+  PreviewImportDto,
+  UpdateProfileDto,
+  UpdateRecurringTransactionDto,
+  UpdateTransactionDto,
+  UpsertBudgetDto,
+} from "./dto";
 
 @Controller()
 export class AppController {
@@ -85,7 +95,11 @@ export class AppController {
   }
 
   @Patch("transactions/:id")
-  updateTransaction(@CurrentUser() token: DecodedIdToken, @Param("id") id: string, @Body() dto: UpdateTransactionDto) {
+  updateTransaction(
+    @CurrentUser() token: DecodedIdToken,
+    @Param("id") id: string,
+    @Body() dto: UpdateTransactionDto,
+  ) {
     return this.service.updateTransaction(token, id, dto);
   }
 
@@ -115,7 +129,11 @@ export class AppController {
   }
 
   @Patch("recurring-transactions/:id")
-  updateRecurringTransaction(@CurrentUser() token: DecodedIdToken, @Param("id") id: string, @Body() dto: UpdateRecurringTransactionDto) {
+  updateRecurringTransaction(
+    @CurrentUser() token: DecodedIdToken,
+    @Param("id") id: string,
+    @Body() dto: UpdateRecurringTransactionDto,
+  ) {
     return this.service.updateRecurringTransaction(token, id, dto);
   }
 

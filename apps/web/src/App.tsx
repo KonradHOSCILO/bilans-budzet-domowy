@@ -20,7 +20,9 @@ import { auth } from "./firebase";
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Bilans - strona główna">
-      <span className="brand-mark"><span /></span>
+      <span className="brand-mark">
+        <span />
+      </span>
       <span>bilans</span>
     </Link>
   );
@@ -32,12 +34,23 @@ function AuthAside() {
       <Brand />
       <section className="aside-report" aria-label="Przykładowa analiza miesięcznych wydatków">
         <header className="aside-report-head">
-          <div><span>Wydatki w czasie</span><small>OSTATNIE 6 MIESIĘCY</small></div>
+          <div>
+            <span>Wydatki w czasie</span>
+            <small>OSTATNIE 6 MIESIĘCY</small>
+          </div>
           <strong>4 780,26 zł</strong>
         </header>
-        <div className="aside-delta"><b>−6,8%</b><span>względem sierpnia</span></div>
+        <div className="aside-delta">
+          <b>−6,8%</b>
+          <span>względem sierpnia</span>
+        </div>
         <div className="aside-chart">
-          <div className="aside-scale"><span>6 tys.</span><span>4 tys.</span><span>2 tys.</span><span>0</span></div>
+          <div className="aside-scale">
+            <span>6 tys.</span>
+            <span>4 tys.</span>
+            <span>2 tys.</span>
+            <span>0</span>
+          </div>
           <svg viewBox="0 0 560 230" role="img" aria-label="Wykres wydatków od kwietnia do września">
             <defs>
               <linearGradient id="authChartFill" x1="0" y1="0" x2="0" y2="1">
@@ -45,17 +58,53 @@ function AuthAside() {
                 <stop offset="100%" stopColor="#9dc7b9" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <g className="aside-grid"><line x1="0" y1="15" x2="560" y2="15"/><line x1="0" y1="75" x2="560" y2="75"/><line x1="0" y1="135" x2="560" y2="135"/><line x1="0" y1="195" x2="560" y2="195"/></g>
-            <path className="aside-area" d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76 L560 195 L0 195 Z" />
-            <path className="aside-line" d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76" />
-            {[[0,142],[112,104],[224,121],[336,72],[448,111],[560,76]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="4" />)}
+            <g className="aside-grid">
+              <line x1="0" y1="15" x2="560" y2="15" />
+              <line x1="0" y1="75" x2="560" y2="75" />
+              <line x1="0" y1="135" x2="560" y2="135" />
+              <line x1="0" y1="195" x2="560" y2="195" />
+            </g>
+            <path
+              className="aside-area"
+              d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76 L560 195 L0 195 Z"
+            />
+            <path
+              className="aside-line"
+              d="M0 142 C45 135 70 92 112 104 S184 153 224 121 S296 55 336 72 S410 139 448 111 S520 57 560 76"
+            />
+            {[
+              [0, 142],
+              [112, 104],
+              [224, 121],
+              [336, 72],
+              [448, 111],
+              [560, 76],
+            ].map(([cx, cy]) => (
+              <circle key={cx} cx={cx} cy={cy} r="4" />
+            ))}
           </svg>
-          <div className="aside-months"><span>KWI</span><span>MAJ</span><span>CZE</span><span>LIP</span><span>SIE</span><span>WRZ</span></div>
+          <div className="aside-months">
+            <span>KWI</span>
+            <span>MAJ</span>
+            <span>CZE</span>
+            <span>LIP</span>
+            <span>SIE</span>
+            <span>WRZ</span>
+          </div>
         </div>
         <footer className="aside-report-foot">
-          <div><span>Wpływy</span><strong>8 450 zł</strong></div>
-          <div><span>Wydatki</span><strong>4 780 zł</strong></div>
-          <div><span>Odłożone</span><strong>1 240 zł</strong></div>
+          <div>
+            <span>Wpływy</span>
+            <strong>8 450 zł</strong>
+          </div>
+          <div>
+            <span>Wydatki</span>
+            <strong>4 780 zł</strong>
+          </div>
+          <div>
+            <span>Bilans</span>
+            <strong>3 670 zł</strong>
+          </div>
         </footer>
       </section>
       <p className="auth-note">Przykładowe dane · wrzesień 2026</p>
@@ -68,7 +117,9 @@ function AuthPage({ children }: { children: ReactNode }) {
     <main className="auth-shell">
       <AuthAside />
       <section className="auth-content">
-        <div className="auth-mobile-brand"><Brand /></div>
+        <div className="auth-mobile-brand">
+          <Brand />
+        </div>
         {children}
       </section>
     </main>
@@ -103,7 +154,11 @@ function authErrorMessage(error: unknown, action: "login" | "register" | "reset"
 }
 
 function LoadingScreen() {
-  return <main className="route-loading" aria-live="polite">Sprawdzamy sesję…</main>;
+  return (
+    <main className="route-loading" aria-live="polite">
+      Sprawdzamy sesję…
+    </main>
+  );
 }
 
 function PublicOnly({ children }: { children: ReactNode }) {
@@ -184,40 +239,101 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
 
   return (
     <AuthPage>
-        <div className="auth-card">
-          <header>
-            <p className="section-kicker">{isRegister ? "NOWE KONTO" : "WITAJ PONOWNIE"}</p>
-            <h2>{isRegister ? "Załóż konto" : "Zaloguj się"}</h2>
-            <p>{isRegister ? "Zacznij prowadzić swój budżet w kilka minut." : "Wprowadź dane, aby przejść do swojego budżetu."}</p>
-          </header>
-
-          <form onSubmit={submit}>
-            {isRegister && (
-              <div className="form-columns">
-                <label>Imię<input name="firstName" placeholder="Anna" autoComplete="given-name" maxLength={80} required /></label>
-                <label>Nazwisko<input name="lastName" placeholder="Nowak" autoComplete="family-name" maxLength={100} required /></label>
-              </div>
-            )}
-            <label>Adres e-mail<input name="email" type="email" placeholder="anna.nowak@email.pl" autoComplete="email" maxLength={320} required /></label>
-            <label>
-              <span className="label-row">Hasło {!isRegister && <Link to="/reset-hasla">Nie pamiętam hasła</Link>}</span>
-              <span className="password-field">
-                <input name="password" type={showPassword ? "text" : "password"} placeholder={isRegister ? "Minimum 12 znaków" : "Wpisz swoje hasło"} autoComplete={isRegister ? "new-password" : "current-password"} minLength={isRegister ? 12 : undefined} maxLength={128} required />
-                <button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Ukryj" : "Pokaż"}</button>
-              </span>
-            </label>
-            {isRegister && <label>Powtórz hasło<input name="confirmPassword" type="password" placeholder="Wpisz hasło ponownie" autoComplete="new-password" minLength={12} maxLength={128} required /></label>}
-            {formError && <p className="form-error" role="alert">{formError}</p>}
-            <button className="primary-button" type="submit" disabled={pending}>
-              {pending ? "Proszę czekać…" : isRegister ? "Załóż konto" : "Zaloguj się"}
-            </button>
-          </form>
-
-          <p className="auth-switch">
-            {isRegister ? "Masz już konto?" : "Nie masz jeszcze konta?"}{" "}
-            <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Zaloguj się" : "Załóż konto"}</Link>
+      <div className="auth-card">
+        <header>
+          <p className="section-kicker">{isRegister ? "NOWE KONTO" : "WITAJ PONOWNIE"}</p>
+          <h2>{isRegister ? "Załóż konto" : "Zaloguj się"}</h2>
+          <p>
+            {isRegister
+              ? "Zacznij prowadzić swój budżet w kilka minut."
+              : "Wprowadź dane, aby przejść do swojego budżetu."}
           </p>
-        </div>
+        </header>
+
+        <form onSubmit={submit}>
+          {isRegister && (
+            <div className="form-columns">
+              <label>
+                Imię
+                <input
+                  name="firstName"
+                  placeholder="Anna"
+                  autoComplete="given-name"
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <label>
+                Nazwisko
+                <input
+                  name="lastName"
+                  placeholder="Nowak"
+                  autoComplete="family-name"
+                  maxLength={100}
+                  required
+                />
+              </label>
+            </div>
+          )}
+          <label>
+            Adres e-mail
+            <input
+              name="email"
+              type="email"
+              placeholder="anna.nowak@email.pl"
+              autoComplete="email"
+              maxLength={320}
+              required
+            />
+          </label>
+          <label>
+            <span className="label-row">
+              Hasło {!isRegister && <Link to="/reset-hasla">Nie pamiętam hasła</Link>}
+            </span>
+            <span className="password-field">
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder={isRegister ? "Minimum 12 znaków" : "Wpisz swoje hasło"}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                minLength={isRegister ? 12 : undefined}
+                maxLength={128}
+                required
+              />
+              <button type="button" onClick={() => setShowPassword((value) => !value)}>
+                {showPassword ? "Ukryj" : "Pokaż"}
+              </button>
+            </span>
+          </label>
+          {isRegister && (
+            <label>
+              Powtórz hasło
+              <input
+                name="confirmPassword"
+                type="password"
+                placeholder="Wpisz hasło ponownie"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                required
+              />
+            </label>
+          )}
+          {formError && (
+            <p className="form-error" role="alert">
+              {formError}
+            </p>
+          )}
+          <button className="primary-button" type="submit" disabled={pending}>
+            {pending ? "Proszę czekać…" : isRegister ? "Załóż konto" : "Zaloguj się"}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          {isRegister ? "Masz już konto?" : "Nie masz jeszcze konta?"}{" "}
+          <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Zaloguj się" : "Załóż konto"}</Link>
+        </p>
+      </div>
     </AuthPage>
   );
 }
@@ -226,12 +342,11 @@ function VerifyEmail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { loading, user } = useAuth();
-  const initialSendFailed = (location.state as { verificationSent?: boolean } | null)?.verificationSent === false;
+  const initialSendFailed =
+    (location.state as { verificationSent?: boolean } | null)?.verificationSent === false;
   const [message, setMessage] = useState("");
   const [error, setError] = useState(
-    initialSendFailed
-      ? "Pierwsza wiadomość nie została wysłana. Użyj przycisku ponownej wysyłki."
-      : "",
+    initialSendFailed ? "Pierwsza wiadomość nie została wysłana. Użyj przycisku ponownej wysyłki." : "",
   );
   const [pending, setPending] = useState(false);
   const [cooldown, setCooldown] = useState(initialSendFailed ? 0 : 60);
@@ -295,18 +410,35 @@ function VerifyEmail() {
         <span className="mail-symbol">@</span>
         <p className="section-kicker">POTWIERDŹ ADRES</p>
         <h1>Sprawdź swoją skrzynkę</h1>
-        <p>Wysłaliśmy bezpieczny link weryfikacyjny na <strong>{user.email}</strong>.</p>
-        <p className="verification-help">Kliknij link w wiadomości, a następnie wróć tutaj. Dostęp do danych budżetowych pozostaje zablokowany do chwili potwierdzenia adresu.</p>
-        {message && <p className="form-success" role="status">{message}</p>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary-button" type="button" onClick={checkVerification} disabled={pending}>Już potwierdziłem adres</button>
+        <p>
+          Wysłaliśmy bezpieczny link weryfikacyjny na <strong>{user.email}</strong>.
+        </p>
+        <p className="verification-help">
+          Kliknij link w wiadomości, a następnie wróć tutaj. Dostęp do danych budżetowych pozostaje
+          zablokowany do chwili potwierdzenia adresu.
+        </p>
+        {message && (
+          <p className="form-success" role="status">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="primary-button" type="button" onClick={checkVerification} disabled={pending}>
+          Już potwierdziłem adres
+        </button>
         <p className="resend">
           Wiadomość nie dotarła?{" "}
           <button type="button" onClick={resendVerification} disabled={pending || cooldown > 0}>
             {cooldown > 0 ? `Wyślij ponownie za 00:${String(cooldown).padStart(2, "0")}` : "Wyślij ponownie"}
           </button>
         </p>
-        <button className="back-link link-button" type="button" onClick={changeAccount}>← Użyj innego konta</button>
+        <button className="back-link link-button" type="button" onClick={changeAccount}>
+          ← Użyj innego konta
+        </button>
       </section>
     </AuthPage>
   );
@@ -342,12 +474,27 @@ function ResetPassword() {
         <h1>Ustaw nowe hasło</h1>
         <p>Podaj adres użyty podczas rejestracji.</p>
         <form onSubmit={submit}>
-          <label>Adres e-mail<input name="email" type="email" autoComplete="email" maxLength={320} required /></label>
-          {message && <p className="form-success" role="status">{message}</p>}
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary-button" type="submit" disabled={pending}>{pending ? "Wysyłanie…" : "Wyślij wiadomość"}</button>
+          <label>
+            Adres e-mail
+            <input name="email" type="email" autoComplete="email" maxLength={320} required />
+          </label>
+          {message && (
+            <p className="form-success" role="status">
+              {message}
+            </p>
+          )}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary-button" type="submit" disabled={pending}>
+            {pending ? "Wysyłanie…" : "Wyślij wiadomość"}
+          </button>
         </form>
-        <Link className="back-link" to="/login">← Wróć do logowania</Link>
+        <Link className="back-link" to="/login">
+          ← Wróć do logowania
+        </Link>
       </section>
     </AuthPage>
   );
@@ -444,7 +591,12 @@ function EmailAction() {
     }
   }
 
-  const title = mode === "resetPassword" ? "Ustaw nowe hasło" : mode === "recoverEmail" ? "Przywracanie adresu" : "Potwierdzenie adresu";
+  const title =
+    mode === "resetPassword"
+      ? "Ustaw nowe hasło"
+      : mode === "recoverEmail"
+        ? "Przywracanie adresu"
+        : "Potwierdzenie adresu";
 
   return (
     <AuthPage>
@@ -453,30 +605,75 @@ function EmailAction() {
         <p className="section-kicker">BEZPIECZEŃSTWO KONTA</p>
         <h1>{title}</h1>
 
-        {state === "loading" && <p className="action-message" role="status">{message}</p>}
+        {state === "loading" && (
+          <p className="action-message" role="status">
+            {message}
+          </p>
+        )}
 
         {state === "reset" && (
           <form onSubmit={savePassword}>
-            <p className="action-account">Konto: <strong>{email}</strong></p>
-            <label>Nowe hasło<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
-            <label>Powtórz nowe hasło<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
-            {message && <p className="form-error" role="alert">{message}</p>}
-            <button className="primary-button" type="submit" disabled={pending}>{pending ? "Zapisywanie…" : "Zapisz nowe hasło"}</button>
+            <p className="action-account">
+              Konto: <strong>{email}</strong>
+            </p>
+            <label>
+              Nowe hasło
+              <input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                required
+              />
+            </label>
+            <label>
+              Powtórz nowe hasło
+              <input
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                required
+              />
+            </label>
+            {message && (
+              <p className="form-error" role="alert">
+                {message}
+              </p>
+            )}
+            <button className="primary-button" type="submit" disabled={pending}>
+              {pending ? "Zapisywanie…" : "Zapisz nowe hasło"}
+            </button>
           </form>
         )}
 
         {state === "success" && (
           <>
-            <p className="form-success action-result" role="status">{message}</p>
-            {email && mode === "recoverEmail" && <p className="action-account">Przywrócony adres: <strong>{email}</strong></p>}
-            <Link className="primary-button button-link" to="/login">Przejdź do logowania</Link>
+            <p className="form-success action-result" role="status">
+              {message}
+            </p>
+            {email && mode === "recoverEmail" && (
+              <p className="action-account">
+                Przywrócony adres: <strong>{email}</strong>
+              </p>
+            )}
+            <Link className="primary-button button-link" to="/login">
+              Przejdź do logowania
+            </Link>
           </>
         )}
 
         {state === "error" && (
           <>
-            <p className="form-error action-result" role="alert">{message}</p>
-            <Link className="primary-button button-link" to={mode === "resetPassword" ? "/reset-hasla" : "/login"}>
+            <p className="form-error action-result" role="alert">
+              {message}
+            </p>
+            <Link
+              className="primary-button button-link"
+              to={mode === "resetPassword" ? "/reset-hasla" : "/login"}
+            >
               {mode === "resetPassword" ? "Wyślij nowy link" : "Wróć do logowania"}
             </Link>
           </>
@@ -489,15 +686,46 @@ function EmailAction() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<PublicOnly><AuthLayout mode="login" /></PublicOnly>} />
-      <Route path="/register" element={<PublicOnly><AuthLayout mode="register" /></PublicOnly>} />
-      <Route path="/reset-hasla" element={<PublicOnly><ResetPassword /></PublicOnly>} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnly>
+            <AuthLayout mode="login" />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnly>
+            <AuthLayout mode="register" />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/reset-hasla"
+        element={
+          <PublicOnly>
+            <ResetPassword />
+          </PublicOnly>
+        }
+      />
       <Route path="/akcja-konta" element={<EmailAction />} />
       <Route path="/potwierdz-email" element={<VerifyEmail />} />
       <Route path="/potwierdz-kod" element={<Navigate to="/potwierdz-email" replace />} />
-      {["/dashboard", "/transakcje", "/budzet", "/kategorie", "/import", "/rachunki", "/ustawienia"].map((path) => (
-        <Route key={path} path={path} element={<RequireVerifiedUser><BudgetApp /></RequireVerifiedUser>} />
-      ))}
+      {["/dashboard", "/transakcje", "/budzet", "/kategorie", "/import", "/rachunki", "/ustawienia"].map(
+        (path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <RequireVerifiedUser>
+                <BudgetApp />
+              </RequireVerifiedUser>
+            }
+          />
+        ),
+      )}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
