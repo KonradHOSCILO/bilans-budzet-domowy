@@ -34,10 +34,6 @@ Kategorie są tworzone osobno dla każdego użytkownika. Mogą mieć kategorię 
 
 Miesięczny plan oraz limity przypisane do kategorii. Para miesiąc i kategoria jest unikalna.
 
-### RecurringTransaction
-
-Definicja miesięcznej transakcji cyklicznej. Przechowuje rachunek, kategorię, kwotę, opis, dzień miesiąca oraz termin następnego wystąpienia. Powiązanie wygenerowanej transakcji z regułą i datą wystąpienia zapobiega utworzeniu duplikatu.
-
 ## Reguły finansowe
 
 - waluta jest zapisywana jako trzyliterowy kod, np. `PLN`;
@@ -52,7 +48,7 @@ Definicja miesięcznej transakcji cyklicznej. Przechowuje rachunek, kategorię, 
 
 Backend uzyskuje `firebaseUid` z prawidłowej sesji, pobiera odpowiadający rekord `User` i dodaje jego identyfikator do każdego zapytania. Identyfikator użytkownika przekazany przez frontend nigdy nie jest źródłem autoryzacji.
 
-Testy integracyjne muszą potwierdzić, że użytkownik nie odczyta ani nie zmieni rachunku, transakcji, importu, kategorii, budżetu lub reguły cyklicznej należącej do innej osoby.
+Testy integracyjne muszą potwierdzić, że użytkownik nie odczyta ani nie zmieni rachunku, transakcji, importu, kategorii lub budżetu należącego do innej osoby.
 
 ## Migracje i dane demonstracyjne
 

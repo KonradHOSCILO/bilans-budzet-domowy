@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, Headers, Param, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query } from "@nestjs/common";
 import { DecodedIdToken } from "firebase-admin/auth";
 import { AppService } from "./app.service";
 import { CurrentUser } from "./auth/current-user.decorator";
@@ -10,7 +10,6 @@ import {
   CreateTransactionDto,
   PreviewImportDto,
   UpdateProfileDto,
-  UpdateRecurringTransactionDto,
   UpdateTransactionDto,
   UpsertBudgetDto,
 } from "./dto";
@@ -23,12 +22,6 @@ export class AppController {
   @Get("health")
   health() {
     return { status: "ok" };
-  }
-
-  @Public()
-  @Post("internal/recurring/run")
-  runRecurringTransactions(@Headers("x-cron-secret") secret?: string) {
-    return this.service.materializeAllRecurring(secret);
   }
 
   @Get("me")
@@ -121,25 +114,6 @@ export class AppController {
   @Delete("budgets/:id")
   deleteBudget(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
     return this.service.deleteBudget(token, id);
-  }
-
-  @Get("recurring-transactions")
-  recurringTransactions(@CurrentUser() token: DecodedIdToken) {
-    return this.service.listRecurringTransactions(token);
-  }
-
-  @Patch("recurring-transactions/:id")
-  updateRecurringTransaction(
-    @CurrentUser() token: DecodedIdToken,
-    @Param("id") id: string,
-    @Body() dto: UpdateRecurringTransactionDto,
-  ) {
-    return this.service.updateRecurringTransaction(token, id, dto);
-  }
-
-  @Delete("recurring-transactions/:id")
-  deleteRecurringTransaction(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
-    return this.service.deleteRecurringTransaction(token, id);
   }
 
   @Get("dashboard")

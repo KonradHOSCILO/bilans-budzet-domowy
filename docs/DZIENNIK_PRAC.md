@@ -364,23 +364,19 @@ Dane publicznej aplikacji mają być przechowywane w zarządzanej bazie Google C
 
 Automatyczne kopie zapasowe pozostają wyłączone, aby nie zwiększać kosztu przed zapisaniem rzeczywistych danych. Następny etap to API NestJS w Cloud Run.
 
-## 2026-10-13 — budżety, podkategorie i transakcje cykliczne
+## 2026-10-13 — budżety i podkategorie
 
 ### Zmiany
 
 - usunięto moduł celów oszczędnościowych z interfejsu i modelu danych;
 - dodano domyślne grupy kategorii oraz podkategorie, między innymi Nabiał, Papierosy, Obuwie, Paliwo, Przedszkole i Subskrypcje;
 - dodano miesięczne limity budżetowe dla grup i podkategorii wraz z porównaniem planu z wydatkami;
-- dodano miesięczne transakcje cykliczne tworzone z formularza ręcznej transakcji;
 - historia pokazuje godzinę dodania operacji ręcznej, a importowana operacja pozostaje bez godziny;
-- zastosowano migrację `20261013120000_budget_categories_recurring` w Cloud SQL;
-- wdrożono API jako rewizję Cloud Run `budzetdomowy-api-00005-7gd` i opublikowano frontend w Firebase Hosting;
-- skonfigurowano codzienne zadanie Cloud Scheduler `budzetdomowy-recurring-daily`, chronione osobnym sekretem, które materializuje należne transakcje cykliczne.
+- wdrożono API jako rewizję Cloud Run `budzetdomowy-api-00005-7gd` i opublikowano frontend w Firebase Hosting.
 
 ### Sprawdzenie
 
 - kompilacja NestJS i React/Vite zakończyła się powodzeniem;
 - migracja Cloud SQL została zastosowana bez błędów;
 - rewizja Cloud Run obsługuje 100% ruchu;
-- testowe uruchomienie Cloud Scheduler zakończyło się powodzeniem;
 - publiczny endpoint `/api/health` zwraca `ok`, a Firebase Hosting odpowiada kodem 200.

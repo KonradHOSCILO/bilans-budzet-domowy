@@ -7,9 +7,32 @@ const { AppService } = require("../dist/app.service.js");
 function serviceWith(prisma) {
   const service = new AppService(prisma);
   service.ensureUser = async () => ({ id: "user-1" });
-  service.materializeDueRecurring = async () => {};
   return service;
 }
+
+test("dodanie wydatku tworzy jeden wpis z podaną datą i ujemną kwotą", async () => {
+  const writes = [];
+  const service = serviceWith({
+    account: { findFirst: async () => ({ id: "a1", currency: "PLN" }) },
+    transaction: {
+      create: async ({ data }) => {
+        writes.push(data);
+        return { ...data, id: "t1", createdAt: new Date() };
+      },
+    },
+  });
+  const result = await service.createTransaction({}, {
+    accountId: "a1",
+    direction: "EXPENSE",
+    amount: "12.35",
+    date: "2026-01-31",
+    description: "Bilet",
+  });
+  assert.equal(writes.length, 1);
+  assert.equal(result.source, "MANUAL");
+  assert.equal(result.amount, -12.35);
+  assert.equal(result.transactionDate.toISOString().slice(0, 10), "2026-01-31");
+});
 
 test("historia stronicuje wyłącznie transakcje użytkownika", async () => {
   let query;

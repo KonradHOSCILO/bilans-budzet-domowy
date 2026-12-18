@@ -12,7 +12,6 @@ const expectedTables = [
   "category_rules",
   "import_jobs",
   "import_rows",
-  "recurring_transactions",
   "transactions",
   "users",
 ];

@@ -1,7 +1,6 @@
 import { AccountType } from "@prisma/client";
 import {
   IsArray,
-  IsBoolean,
   IsEnum,
   IsIn,
   IsNotEmpty,
@@ -85,39 +84,9 @@ export class CreateTransactionDto {
   @IsString()
   @MaxLength(1000)
   note?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  recurringMonthly?: boolean;
 }
 
-export class UpdateTransactionDto {
-  @IsUUID()
-  accountId: string;
-
-  @IsOptional()
-  @IsUUID()
-  categoryId?: string;
-
-  @IsIn(["INCOME", "EXPENSE"])
-  direction: "INCOME" | "EXPENSE";
-
-  @Matches(/^\d+(\.\d{1,2})?$/u)
-  amount: string;
-
-  @Matches(/^\d{4}-\d{2}-\d{2}$/u)
-  date: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(500)
-  description: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  note?: string;
-}
+export class UpdateTransactionDto extends CreateTransactionDto {}
 
 export class UpsertBudgetDto {
   @Matches(/^\d{4}-\d{2}$/u)
@@ -133,11 +102,6 @@ export class UpsertBudgetDto {
   @IsString()
   @MaxLength(160)
   comment?: string;
-}
-
-export class UpdateRecurringTransactionDto {
-  @IsBoolean()
-  active: boolean;
 }
 
 export class PreviewImportDto {

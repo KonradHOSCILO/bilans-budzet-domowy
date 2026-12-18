@@ -1582,67 +1582,6 @@ input:focus {
   color: var(--green-2);
   white-space: nowrap;
 }
-.checkbox-field {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: flex-start;
-  gap: 10px !important;
-  padding: 13px;
-  border: 1px solid var(--line);
-  background: #fafbf9;
-}
-.checkbox-field input {
-  width: 17px !important;
-  height: 17px !important;
-  min-height: 0 !important;
-  margin: 1px 0 0;
-}
-.checkbox-field span,
-.checkbox-field strong,
-.checkbox-field small {
-  display: block;
-}
-.checkbox-field strong {
-  color: var(--ink);
-  font-size: 12px;
-}
-.checkbox-field small {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
-}
-.page-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 13px;
-  border-bottom: 1px solid #d9dfdb;
-}
-.page-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 17px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font-weight: 700;
-}
-.page-tabs button.active {
-  border-color: var(--green-2);
-  color: var(--green);
-}
-.recurring-date {
-  padding: 13px;
-  border: 1px solid #cadbd4;
-  background: #f4f8f6;
-}
-.recurring-date small {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
-}
 .budget-page-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 315px;
@@ -1702,9 +1641,6 @@ input:focus {
 .budget-summary strong {
   margin-left: 4px;
   color: var(--ink);
-}
-.scheduled-table {
-  margin-top: 8px;
 }
 .budget-progress-list {
   display: grid;
@@ -1793,50 +1729,6 @@ input:focus {
 .budget-status.over {
   background: #f8e9e7;
   color: var(--red);
-}
-.scheduled-panel .panel-head a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.scheduled-row {
-  min-height: 61px;
-  display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) 1fr 0.8fr 0.7fr 0.7fr 28px;
-  align-items: center;
-  gap: 14px;
-  border-top: 1px solid #edf0ed;
-  font-size: 10px;
-}
-.scheduled-row > div:first-child strong,
-.scheduled-row > div:first-child small {
-  display: block;
-}
-.scheduled-row > div:first-child small {
-  margin-top: 4px;
-  color: var(--muted);
-}
-.scheduled-head {
-  min-height: 34px;
-  border: 0;
-  color: #8a938f;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-.schedule-toggle {
-  width: fit-content;
-  padding: 6px 9px;
-  border: 1px solid #d7deda;
-  background: #f3f5f3;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-}
-.schedule-toggle.active {
-  border-color: #c8ded5;
-  background: #e6f1ec;
-  color: #2e735d;
 }
 .settings-grid {
   display: grid;
@@ -1976,20 +1868,6 @@ input:focus {
   .month-switcher {
     margin-top: 15px;
     min-width: 0;
-  }
-  .scheduled-row {
-    grid-template-columns: 1fr auto auto;
-  }
-  .scheduled-row > :nth-child(2),
-  .scheduled-row > :nth-child(3),
-  .scheduled-head {
-    display: none;
-  }
-  .page-tabs {
-    overflow-x: auto;
-  }
-  .page-tabs button {
-    flex: 0 0 auto;
   }
 }
 

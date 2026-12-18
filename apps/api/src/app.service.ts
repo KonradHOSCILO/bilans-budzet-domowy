@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, User } from "@prisma/client";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { DecodedIdToken } from "firebase-admin/auth";
 import { PrismaService } from "./prisma.service";
 import {
@@ -9,7 +9,6 @@ import {
   CreateTransactionDto,
   CommitImportDto,
   UpdateProfileDto,
-  UpdateRecurringTransactionDto,
   UpdateTransactionDto,
   UpsertBudgetDto,
 } from "./dto";
@@ -60,13 +59,6 @@ function monthStart(value: string) {
 
 function nextMonthStart(value: Date) {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 1));
-}
-
-function nextMonthlyDate(value: Date, dayOfMonth: number) {
-  const year = value.getUTCFullYear();
-  const month = value.getUTCMonth() + 1;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(dayOfMonth, lastDay)));
 }
 
 function transactionFingerprint(parts: Array<string | number>) {
@@ -367,63 +359,8 @@ export class AppService {
     };
   }
 
-  private async materializeDueRecurring(userId: string) {
-    const now = new Date();
-    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const rules = await this.prisma.recurringTransaction.findMany({
-      where: { userId, active: true, nextOccurrence: { lte: today } },
-      include: { account: true },
-    });
-    for (const rule of rules) {
-      let occurrence = rule.nextOccurrence;
-      let guard = 0;
-      while (occurrence <= today && guard < 120) {
-        try {
-          await this.prisma.transaction.create({
-            data: {
-              accountId: rule.accountId,
-              categoryId: rule.categoryId,
-              source: "MANUAL",
-              transactionDate: occurrence,
-              amount: rule.amount,
-              currency: rule.account.currency,
-              originalDescription: rule.description,
-              normalizedDescription: rule.description.toLocaleLowerCase("pl-PL"),
-              fingerprint: transactionFingerprint([userId, rule.id, occurrence.toISOString()]),
-              note: rule.note,
-              categoryEdited: Boolean(rule.categoryId),
-              recurringTransactionId: rule.id,
-              occurrenceDate: occurrence,
-            },
-          });
-        } catch (error) {
-          if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-        }
-        occurrence = nextMonthlyDate(occurrence, rule.dayOfMonth);
-        guard += 1;
-      }
-      await this.prisma.recurringTransaction.update({
-        where: { id: rule.id },
-        data: { nextOccurrence: occurrence },
-      });
-    }
-  }
-
-  async materializeAllRecurring(providedSecret?: string) {
-    const configuredSecret = process.env.CRON_SECRET;
-    if (!configuredSecret || !providedSecret) throw new ForbiddenException("Brak dostępu.");
-    const configured = Buffer.from(configuredSecret);
-    const provided = Buffer.from(providedSecret);
-    if (configured.length !== provided.length || !timingSafeEqual(configured, provided))
-      throw new ForbiddenException("Brak dostępu.");
-    const users = await this.prisma.user.findMany({ select: { id: true } });
-    for (const user of users) await this.materializeDueRecurring(user.id);
-    return { processedUsers: users.length };
-  }
-
   async listTransactions(token: DecodedIdToken, pageValue?: string) {
     const user = await this.ensureUser(token);
-    await this.materializeDueRecurring(user.id);
     if (pageValue && !/^[1-9]\d{0,6}$/u.test(pageValue))
       throw new BadRequestException("Nieprawidłowy numer strony.");
     const requestedPage = Number(pageValue ?? "1");
@@ -450,7 +387,6 @@ export class AppService {
 
   async exportTransactions(token: DecodedIdToken) {
     const user = await this.ensureUser(token);
-    await this.materializeDueRecurring(user.id);
     const transactions = await this.prisma.transaction.findMany({
       where: { account: { userId: user.id } },
       include: { account: true, category: { include: { parent: true } } },
@@ -509,53 +445,22 @@ export class AppService {
     if (absolute.lte(0)) throw new BadRequestException("Kwota musi być większa od zera.");
     const amount = dto.direction === "EXPENSE" ? absolute.negated() : absolute;
     const description = dto.description.trim();
-    const startDate = dateOnly(dto.date);
-    const now = new Date();
-    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const transaction = await this.prisma.$transaction(async (database) => {
-      const recurring = dto.recurringMonthly
-        ? await database.recurringTransaction.create({
-            data: {
-              userId: user.id,
-              accountId: account.id,
-              categoryId: dto.categoryId || null,
-              amount,
-              description,
-              note: dto.note?.trim() || null,
-              startDate,
-              dayOfMonth: startDate.getUTCDate(),
-              nextOccurrence:
-                startDate > today ? startDate : nextMonthlyDate(startDate, startDate.getUTCDate()),
-            },
-          })
-        : null;
-      if (recurring && startDate > today) return null;
-      return database.transaction.create({
-        data: {
-          accountId: account.id,
-          categoryId: dto.categoryId || null,
-          source: "MANUAL",
-          transactionDate: startDate,
-          amount,
-          currency: account.currency,
-          originalDescription: description,
-          normalizedDescription: description.toLocaleLowerCase("pl-PL"),
-          fingerprint: transactionFingerprint([
-            user.id,
-            account.id,
-            dto.date,
-            amount.toString(),
-            description,
-          ]),
-          note: dto.note?.trim() || null,
-          categoryEdited: Boolean(dto.categoryId),
-          recurringTransactionId: recurring?.id,
-          occurrenceDate: recurring ? startDate : null,
-        },
-        include: { account: true, category: { include: { parent: true } } },
-      });
+    const transaction = await this.prisma.transaction.create({
+      data: {
+        accountId: account.id,
+        categoryId: dto.categoryId || null,
+        source: "MANUAL",
+        transactionDate: dateOnly(dto.date),
+        amount,
+        currency: account.currency,
+        originalDescription: description,
+        normalizedDescription: description.toLocaleLowerCase("pl-PL"),
+        fingerprint: transactionFingerprint([user.id, account.id, dto.date, amount.toString(), description]),
+        note: dto.note?.trim() || null,
+        categoryEdited: Boolean(dto.categoryId),
+      },
+      include: { account: true, category: { include: { parent: true } } },
     });
-    if (!transaction) return { scheduled: true };
     return this.serializeTransaction(transaction);
   }
 
@@ -616,34 +521,8 @@ export class AppService {
     return { deleted: true };
   }
 
-  async listRecurringTransactions(token: DecodedIdToken) {
-    const user = await this.ensureUser(token);
-    await this.materializeDueRecurring(user.id);
-    const rules = await this.prisma.recurringTransaction.findMany({
-      where: { userId: user.id },
-      include: { account: true, category: { include: { parent: true } } },
-      orderBy: [{ active: "desc" }, { nextOccurrence: "asc" }],
-    });
-    return rules.map((rule) => ({ ...rule, amount: money(rule.amount) }));
-  }
-
-  async updateRecurringTransaction(token: DecodedIdToken, id: string, dto: UpdateRecurringTransactionDto) {
-    const user = await this.ensureUser(token);
-    const rule = await this.prisma.recurringTransaction.findFirst({ where: { id, userId: user.id } });
-    if (!rule) throw new NotFoundException("Nie znaleziono transakcji cyklicznej.");
-    return this.prisma.recurringTransaction.update({ where: { id }, data: { active: dto.active } });
-  }
-
-  async deleteRecurringTransaction(token: DecodedIdToken, id: string) {
-    const user = await this.ensureUser(token);
-    const result = await this.prisma.recurringTransaction.deleteMany({ where: { id, userId: user.id } });
-    if (result.count === 0) throw new NotFoundException("Nie znaleziono transakcji cyklicznej.");
-    return { deleted: true };
-  }
-
   async getBudget(token: DecodedIdToken, month: string) {
     const user = await this.ensureUser(token);
-    await this.materializeDueRecurring(user.id);
     const start = monthStart(month);
     const end = nextMonthStart(start);
     const [categories, budgetMonth, expenses] = await Promise.all([
@@ -740,7 +619,6 @@ export class AppService {
 
   async dashboard(token: DecodedIdToken) {
     const user = await this.ensureUser(token);
-    await this.materializeDueRecurring(user.id);
     const now = new Date();
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const end = nextMonthStart(start);

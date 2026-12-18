@@ -8,7 +8,7 @@ Dokument stanowi krótką propozycję do przesłania autorowi części pisemnej.
 
 ## Cel projektu
 
-Celem projektu jest wykonanie aplikacji webowej, która zastępuje arkusz kalkulacyjny w codziennym prowadzeniu budżetu. System pozwala importować historię rachunku z plików bankowych, automatycznie przypisywać wydatki do kategorii i podkategorii, planować miesięczne limity, zapisywać transakcje cykliczne i analizować wykonanie budżetu.
+Celem projektu jest wykonanie aplikacji webowej, która zastępuje arkusz kalkulacyjny w codziennym prowadzeniu budżetu. System pozwala importować historię rachunku z plików bankowych, automatycznie przypisywać wydatki do kategorii i podkategorii, planować miesięczne limity i analizować wykonanie budżetu.
 
 ## Proponowany stos technologiczny
 
@@ -34,11 +34,10 @@ Cały stos korzysta z TypeScriptu, co zmniejsza liczbę technologii potrzebnych 
 8. Lista transakcji z wyszukiwaniem i filtrami według okresu, rachunku, typu oraz kategorii.
 9. Miesięczne limity budżetowe dla kategorii i prezentacja stopnia ich wykorzystania.
 10. Pulpit z saldem, przychodami, wydatkami, strukturą kategorii oraz trendem w czasie.
-11. Miesięczne transakcje cykliczne dla stałych wpływów, rachunków, subskrypcji i innych opłat.
-12. Eksport przefiltrowanych transakcji do CSV.
-13. Import CSV, HTML i tekstowych PDF z automatycznym wykrywaniem obsługiwanego formatu, podglądem oraz raportem błędów.
-14. Historia importów z liczbą dodanych, pominiętych i błędnych rekordów.
-15. Dane demonstracyjne umożliwiające pokazanie pełnego scenariusza bez prywatnych danych finansowych.
+11. Eksport przefiltrowanych transakcji do CSV.
+12. Import CSV, HTML i tekstowych PDF z automatycznym wykrywaniem obsługiwanego formatu, podglądem oraz raportem błędów.
+13. Historia importów z liczbą dodanych, pominiętych i błędnych rekordów.
+14. Dane demonstracyjne umożliwiające pokazanie pełnego scenariusza bez prywatnych danych finansowych.
 
 ## Automatyczna kategoryzacja
 
@@ -64,7 +63,7 @@ Obowiązkowym elementem aplikacji jest import historii transakcji pobranej z ban
 
 ## Kryterium gotowości aplikacji
 
-Użytkownik może przejść bez błędów przez scenariusz: utworzenie konta, import pliku bankowego, sprawdzenie podglądu, zapis bez duplikatów, automatyczna kategoryzacja, ręczna korekta, ustawienie limitów, zapis transakcji cyklicznej i odczyt raportów. Projekt zawiera dane demonstracyjne, instrukcję uruchomienia, migracje bazy oraz testy parserów i najważniejszej logiki.
+Użytkownik może przejść bez błędów przez scenariusz: utworzenie konta, import pliku bankowego, sprawdzenie podglądu, zapis bez duplikatów, automatyczna kategoryzacja, ręczna korekta, ustawienie limitów, zapis pojedynczej transakcji i odczyt raportów. Projekt zawiera dane demonstracyjne, instrukcję uruchomienia, migracje bazy oraz testy parserów i najważniejszej logiki.
 
 ## Kwestie do potwierdzenia
 

@@ -40,7 +40,7 @@ Otwórz [localhost:8080](http://localhost:8080). Skrypt z opcją `--gcloud` pobi
 | Import | mBank obsługuje CSV, HTML i tekstowe PDF. Erste obsługuje CSV i tekstowe PDF. Maksymalnie 3 MB i 500 operacji w pliku. |
 | Kategorie | Sugestie wynikają z kategorii banku, opisu i kontrahenta. Przed zapisem można je poprawić. |
 | Historia | 20 pozycji na stronie. Przy imporcie użytkownik może poprawić nazwę, notatkę i kategorię. Data i kwota pozostają zgodne z wyciągiem. |
-| Operacje cykliczne | API uzupełnia należne operacje m.in. przy otwarciu pulpitu. Gdy wybrany dzień nie występuje w danym miesiącu, wybiera ostatni dzień miesiąca. |
+| Dodawanie | Zapis tworzy jeden wpis z dzisiejszą datą. Datę można poprawić w edycji ręcznej transakcji. |
 
 ## Kod i testowanie
 

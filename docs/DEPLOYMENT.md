@@ -6,11 +6,11 @@ Po wykonaniu instrukcji z [README](../README.md) serwer NestJS udostępnia pliki
 
 Firebase obsługuje konta. Przeglądarka wysyła token ID do API, które weryfikuje go przez Firebase Admin, sprawdza jego unieważnienie i potwierdzenie adresu e-mail. Konto Firebase można wykorzystać w obu środowiskach. Transakcje są zapisane w bazie wybranego środowiska. W prezentacji należy użyć fikcyjnego wyciągu.
 
-Lokalne API samo sprawdza, czy są zaległe operacje cykliczne. Odczyt pulpitu lub historii powoduje ich dopisanie. Komputer może być wyłączony w dniu płatności. Po ponownym uruchomieniu dane zostaną uzupełnione przy odczycie.
+Użytkownik zapisuje operację w formularzu lub zatwierdza import wyciągu. Odczyt pulpitu i historii nie zmienia salda.
 
 ## Wcześniejsze wdrożenie testowe
 
-Wersja z listopada 2026 korzystała z Firebase Hosting, usługi NestJS na Cloud Run oraz PostgreSQL w Cloud SQL. Hosting przekazywał żądania `/api` do backendu. Secret Manager przechowywał dane połączenia i sekret oddzielnego wywołania harmonogramu. Cloud Scheduler wysyłał codzienne żądanie do usługi w chmurze. Nie ma połączenia z bazą na laptopie.
+Wersja z listopada 2026 korzystała z Firebase Hosting, usługi NestJS na Cloud Run oraz PostgreSQL w Cloud SQL. Hosting przekazywał żądania `/api` do backendu. Secret Manager przechowywał dane połączenia. Nie ma połączenia z bazą na laptopie.
 
 Cloud SQL miał włączone automatyczne kopie. Przed listopadową aktualizacją wykonano dodatkową kopię na żądanie. Nie przeprowadzono próby odtworzenia.
 

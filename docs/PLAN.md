@@ -31,7 +31,6 @@ Inspiracje służą do analizy funkcji i przepływów. Interfejs, nazwa, teksty 
 6. Widok transakcji z filtrowaniem i wyszukiwaniem, pulpit z sumami oraz wykresy trendu i struktury wydatków.
 7. Eksport transakcji do CSV oraz dane demonstracyjne pozwalające ocenić aplikację bez podłączania banku.
 8. Adaptery importu dla CSV, HTML i tekstowych PDF, z automatycznym rozpoznaniem obsługiwanego banku lub kreatorem mapowania danych.
-9. Transakcje cykliczne: miesięczne wpływy i wydatki tworzone automatycznie od wskazanej daty.
 
 ### Rozszerzenie po ukończeniu rdzenia
 
@@ -67,7 +66,7 @@ Backend będzie używał adaptera źródeł transakcji i wspólnego formatu dla 
 
 To proponowany stos, nie ostateczny wybór. Dwa osobne procesy (interfejs i API) zwiększają liczbę elementów do uruchomienia, ale ułatwiają pokazanie granic systemu w pracy inżynierskiej. Jeśli termin jest krótki lub znajomość NestJS jest niewielka, można wybrać jeden projekt Next.js z wydzielonymi modułami serwera.
 
-**Moduły domenowe:** użytkownicy, rachunki, import, transakcje, kategorie i reguły, budżety, transakcje cykliczne oraz raporty. Proponowane główne encje: `User`, `Account`, `ImportJob`, `ImportRow`, `Transaction`, `Category`, `CategoryRule`, `BudgetMonth`, `BudgetLimit` i `RecurringTransaction`. Kwoty przechowywać jako wartości dziesiętne lub najmniejsze jednostki waluty, nigdy jako liczby zmiennoprzecinkowe do obliczeń finansowych.
+**Moduły domenowe:** użytkownicy, rachunki, import, transakcje, kategorie i reguły, budżety oraz raporty. Proponowane główne encje: `User`, `Account`, `ImportJob`, `ImportRow`, `Transaction`, `Category`, `CategoryRule`, `BudgetMonth` i `BudgetLimit`. Kwoty przechowywać jako wartości dziesiętne lub najmniejsze jednostki waluty, nigdy jako liczby zmiennoprzecinkowe do obliczeń finansowych.
 
 ## 6. Wymagania jakościowe i sposób oceny
 
@@ -85,7 +84,7 @@ To proponowany stos, nie ostateczny wybór. Dwa osobne procesy (interfejs i API)
 4. **Kategoryzacja i budżet:** reguły, poprawki ręczne, limity miesięczne. Raport poprawnie odzwierciedla zmianę kategorii transakcji.
 5. **Raporty i interfejs:** pulpit, wykresy, filtry, eksport, dopracowanie wyglądu i responsywności. Scenariusz demonstracyjny działa od początku do końca.
 6. **Import bankowy:** adaptery mBank CSV/HTML, wybrany format PKO BP i tekstowy PDF, podgląd danych, historia importów, raport błędów i testy na syntetycznych plikach.
-7. **Transakcje cykliczne i weryfikacja:** obsługa miesięcznych reguł, testy, poprawki, dane demo, instrukcja uruchomienia, zrzuty ekranu, opis architektury, ograniczeń i wyników oceny.
+7. **Weryfikacja** obejmuje testy, poprawki, dane demo, instrukcja uruchomienia, zrzuty ekranu, opis architektury, ograniczeń i wyników oceny.
 
 Kolejność etapów może się zmienić po ustaleniu terminu. Każdy etap kończy się działającym fragmentem aplikacji, dokumentacją i serią małych commitów.
 
@@ -106,7 +105,7 @@ Kolejność etapów może się zmienić po ustaleniu terminu. Każdy etap kończ
 | 3 | Rachunki, portfele, transakcje ręczne, lista, filtry i edycja danych użytkownika. |
 | 4 | Import CSV i HTML, normalizacja, podgląd, deduplikacja oraz dane demonstracyjne. |
 | 5 | Kategorie, reguły automatycznej kategoryzacji, ręczne poprawki i testy algorytmu. |
-| 6 | Budżety miesięczne, transakcje cykliczne, dashboard i wykresy. |
+| 6 | Budżety miesięczne, dashboard i wykresy. |
 | 7 | Import tekstowych PDF, adapter drugiego banku, historia importów, obsługa błędów i testy integracyjne. |
 | 8 | Testy końcowe, poprawki UX, responsywność, bezpieczeństwo, dokumentacja, dane demo i wydanie do przekazania autorowi pracy. |
 
