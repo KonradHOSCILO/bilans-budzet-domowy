@@ -4,6 +4,8 @@ Aplikacja do prowadzenia budżetu domowego w złotych. Po założeniu konta uży
 
 Interfejs React i serwer NestJS działają na komputerze użytkownika. Logowanie oraz zapis danych wymagają internetu. Ta wersja łączy się z istniejącym projektem Firebase, więc do demonstracji użyj **fikcyjnych danych** z katalogu [examples](examples).
 
+[Opis funkcji i scenariusz prezentacji](docs/Funkcje.md) zawiera też przykłady sald, edycji wpisu i wykorzystania limitu.
+
 ## Uruchomienie na Windows
 
 1. Zainstaluj [Node.js z npm](https://nodejs.org/). Wymagana wersja to co najmniej 22.12.0. Projekt sprawdzono na 22.16.0.
@@ -65,7 +67,7 @@ Kod w gałęzi `main` korzysta z Firestore. [Wcześniejsza wersja z PostgreSQL](
 
 | Plik lub katalog | Rola |
 | --- | --- |
-| `apps/web/src/App.tsx`, `AuthContext.tsx`, `firebase.ts` | Ekrany konta, logowanie i aktualna sesja. |
+| `apps/web/src/App.tsx`, `AuthContext.tsx`, `firebase.ts`, `password.ts` | Ekrany konta, sesja i wspólne wymagania hasła. |
 | `apps/web/src/BudgetApp.tsx`, `CategoryPicker.tsx`, `styles.css` | Widoki budżetu, wybór kategorii i wygląd aplikacji. |
 | `apps/web/src/api.ts` | Wywołania lokalnego API z tokenem użytkownika. |
 | `apps/api/src/main.ts`, `app.module.ts`, `app.controller.ts` | Start NestJS, rejestracja usług i adresy API. |

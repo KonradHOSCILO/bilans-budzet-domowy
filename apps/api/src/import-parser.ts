@@ -72,7 +72,7 @@ function amountValue(value: string) {
     .replace(/(?:PLN|zł)/giu, "")
     .replace(/[\s\u00a0]/gu, "")
     .replace(/,/gu, ".");
-  if (!/^[+-]?\d+(?:\.\d{1,2})?$/u.test(cleaned))
+  if (!/^[+-]?\d{1,12}(?:\.\d{1,2})?$/u.test(cleaned) || Number(cleaned) === 0)
     throw new BadRequestException("Nieprawidłowa kwota w pliku.");
   return Number(cleaned).toFixed(2);
 }
@@ -93,21 +93,33 @@ function mbankCsv(text: string): ParsedRow[] {
 }
 
 function ersteCsv(text: string): ParsedRow[] {
-  return csvRows(text, ",")
-    .filter((r) => /^\d{2}-\d{2}-\d{4}$/u.test(r[0]?.trim() ?? "") && r.length >= 7)
-    .map((r) => ({
-      date: dateValue(r[0]),
-      bookingDate: dateValue(r[1]),
-      description: r[2]?.trim() || "Operacja",
-      counterparty: r[3]?.trim() || undefined,
-      amount: amountValue(r[5]),
-      bankTransactionId: r[7]?.trim() || undefined,
-    }));
+  const rows = csvRows(text, ",");
+  // W zależności od eksportu waluta znajduje się w nagłówku albo w kolumnie operacji.
+  const currency = rows[0]?.[4]?.trim();
+  if (currency && /^[A-Z]{3}$/u.test(currency) && currency !== "PLN")
+    throw new BadRequestException("Wybierz wyciąg z rachunku prowadzonego w PLN.");
+  return rows
+    .filter((r) => /^\d{2}-\d{2}-\d{4}$/u.test(r[0]?.trim() ?? ""))
+    .map((r) => {
+      if (r.length < 7) throw new BadRequestException("Niepełny wiersz w pliku CSV Erste.");
+      const accountCurrency = r[6].trim();
+      if (/^[A-Z]{3}$/u.test(accountCurrency) && accountCurrency !== "PLN")
+        throw new BadRequestException("Wybierz wyciąg z rachunku prowadzonego w PLN.");
+      return {
+        date: dateValue(r[0]),
+        bookingDate: dateValue(r[1]),
+        description: r[2]?.trim() || "Operacja",
+        counterparty: r[3]?.trim() || undefined,
+        amount: amountValue(r[5]),
+        bankTransactionId: r[7]?.trim() || undefined,
+      };
+    });
 }
 
 function mbankHtml(text: string): ParsedRow[] {
   // Potrzebujemy tylko tekstu komórek, bez uruchamiania skryptów i otwierania linków.
-  const document = parseDocument(text);
+  // W eksportach mBanku znak końca wiersza w CSV odpowiada <br> w HTML.
+  const document = parseDocument(text.replace(/<br\b[^>]*>/giu, " "));
   const tables = DomUtils.findAll((element) => element.name === "table", document.children);
   const table = tables.reverse().find((element) => {
     const header = DomUtils.textContent(element);
@@ -203,40 +215,58 @@ function erstePdf(text: string): ParsedRow[] {
     const block = lines.slice(i, next < 0 ? lines.length : next);
     const amount = [...block].reverse().find((line) => pdfAmount.test(line));
     const title = block.find((line) => line.startsWith("Tytuł:"));
-    if (!amount || !title) continue;
+    if (!amount || !title)
+      throw new BadRequestException("Nie udało się odczytać całej operacji z PDF Erste. Użyj eksportu CSV.");
     rows.push({
       date: dateValue(block[1]),
       bookingDate: block[3] && /^\d{4}-\d{2}-\d{2}$/u.test(block[3]) ? block[3] : undefined,
-      description: title.slice(6).trim().slice(0, 500),
+      description: title.slice(6).trim().slice(0, 500) || "Operacja",
       amount: amountValue(amount),
     });
   }
   return rows;
 }
 
+async function parsePdf(buffer: Buffer): Promise<ParsedImport> {
+  try {
+    const text = (await pdfParse(buffer)).text;
+    // Nazwa mBank może się pojawić w tytule przelewu w wyciągu Erste.
+    const ersteLayout = /Data operacji\s+\d{4}-\d{2}-\d{2}/u.test(text) && /Tytuł:/u.test(text);
+    if (!ersteLayout && /mbank/iu.test(text)) {
+      return { sourceBank: "MBANK", format: "PDF", rows: await mbankPdfByPosition(buffer) };
+    }
+    return { sourceBank: "ERSTE", format: "PDF", rows: erstePdf(text) };
+  } catch (error) {
+    if (error instanceof BadRequestException) throw error;
+    throw new BadRequestException("Nie można odczytać PDF. Wybierz wyciąg tekstowy bez hasła lub plik CSV.");
+  }
+}
+
+function parseTextFile(buffer: Buffer, html: boolean): ParsedImport {
+  const text = decode(buffer);
+  if (html) return { sourceBank: "MBANK", format: "HTML", rows: mbankHtml(text) };
+  if (/#?Data operacji\s*;#?Opis operacji/iu.test(text))
+    return { sourceBank: "MBANK", format: "CSV", rows: mbankCsv(text) };
+  return { sourceBank: "ERSTE", format: "CSV", rows: ersteCsv(text) };
+}
+
 export async function parseBankFile(fileName: string, buffer: Buffer): Promise<ParsedImport> {
   const ext = fileName.toLowerCase().split(".").pop();
   if (!buffer.length || buffer.length > 3_000_000 || !["csv", "html", "htm", "pdf"].includes(ext ?? ""))
     throw new BadRequestException("Wybierz plik CSV, HTML lub PDF do 3 MB.");
-  const format = ext === "csv" ? "CSV" : ext === "pdf" ? "PDF" : "HTML";
-  const text = format === "PDF" ? (await pdfParse(buffer)).text : decode(buffer);
-  const isMbank =
-    format === "HTML" ||
-    (format === "CSV" ? /#?Data operacji\s*;#?Opis operacji/iu.test(text) : /mbank/iu.test(text));
-  const bank = isMbank ? "MBANK" : "ERSTE";
-  const rows =
-    format === "CSV"
-      ? bank === "MBANK"
-        ? mbankCsv(text)
-        : ersteCsv(text)
-      : format === "HTML"
-        ? mbankHtml(text)
-        : bank === "MBANK"
-          ? await mbankPdfByPosition(buffer)
-          : erstePdf(text);
+  const parsed = ext === "pdf" ? await parsePdf(buffer) : parseTextFile(buffer, ext !== "csv");
+  const { rows } = parsed;
   if (!rows.length)
     throw new BadRequestException("Nie znaleziono operacji w pliku. Sprawdź format eksportu.");
   if (rows.length > 500)
     throw new BadRequestException("Jeden import może zawierać maksymalnie 500 operacji.");
-  return { sourceBank: bank, format, rows };
+  if (rows.some((row) =>
+    row.description.length > 500 ||
+    (row.counterparty?.length ?? 0) > 255 ||
+    (row.bankCategory?.length ?? 0) > 100 ||
+    (row.bankTransactionId?.length ?? 0) > 150
+  )) {
+    throw new BadRequestException("Jedno z pól wyciągu jest zbyt długie. Sprawdź plik przed importem.");
+  }
+  return parsed;
 }

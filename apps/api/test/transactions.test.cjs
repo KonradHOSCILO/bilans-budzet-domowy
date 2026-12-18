@@ -182,4 +182,87 @@ test("Erste bez kategorii banku, cztery operacje i saldo 3100 zł", async () => 
   assert.equal((await app.dashboard(user)).balance, 3100);
 });
 
+test("mBank rozpoznaje ten sam zakup w CSV i HTML w obu kolejnościach", async () => {
+  const csv = "#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota\n" +
+    '2026-12-01;"Sklep\nSport";Test;Sport;-24,00 PLN';
+  const html = "<table><tr><th>Data operacji</th><th>Kategoria</th></tr>" +
+    "<tr><td>2026-12-01</td><td>Sklep<br/>Sport</td><td>Test</td><td>Sport</td><td>-24,00 PLN</td></tr></table>";
+  for (const files of [[["csv", csv], ["html", html]], [["html", html], ["csv", csv]]]) {
+    const { app, user, id } = await setup();
+    const counts = [];
+    for (const [format, text] of files) {
+      const data = await app.previewImport(user, "test." + format, Buffer.from(text).toString("base64"));
+      if (format === "html") assert.equal(data.rows[0].description, "Sklep Sport");
+      counts.push((await app.commitImport(user, { ...data, accountId: id })).imported);
+    }
+    assert.deepEqual(counts, [1, 0]);
+    assert.equal((await app.dashboard(user)).balance, -24);
+  }
+});
+
+test("podobne tytuły i identyczna kwota nie wystarczą do pominięcia drugiego zakupu", async () => {
+  const { app, user, id } = await setup();
+  const preview = await app.previewImport(user, "test.csv", demo);
+  const save = (hash, description) => app.commitImport(user, {
+    ...preview, accountId: id, fileHash: hash.repeat(64),
+    rows: [{ date: "2026-12-02", amount: "-15.00", description }],
+  });
+  const title = "Płatność kartą w sklepie w Warszawie numer ";
+  assert.equal((await save("1", title + "15")).imported, 1);
+  assert.equal((await save("2", title + "16")).imported, 1);
+  assert.equal((await save("3", title.replace("w sklepie", "wsklepie") + "16")).duplicates, 1);
+  assert.equal((await app.dashboard(user)).balance, -30);
+});
+
+test("edycja notatki zachowuje usuniętą kategorię, która jest niedostępna dla nowych wpisów", async () => {
+  const { app, user, id } = await setup();
+  const category = await app.createCategory(user, { name: "Kursy", color: "#123456" });
+  const data = { ...manual(id), categoryId: category.id };
+  const entry = await app.createTransaction(user, data);
+  await app.deleteCategory(user, category.id);
+  const changed = await app.updateTransaction(user, entry.id, { ...data, note: "Opłacono" });
+  assert.equal(changed.category.name, "Kursy");
+  await assert.rejects(app.createTransaction(user, data), /kategorii/);
+  const cleared = await app.updateTransaction(user, entry.id, manual(id));
+  assert.equal(cleared.category, null);
+});
+
+test("limit uwzględnia ostatni grosz i odróżnia pełne wykorzystanie od przekroczenia", async () => {
+  const { app, user, id } = await setup();
+  const categoryId = (await app.listCategories(user))[0].id;
+  const month = "2026-12";
+  await app.upsertBudget(user, { month, categoryId, plannedAmount: "100" });
+  for (const [amount, expected] of [["99.99", "W limicie"], ["0.01", "Wykorzystany"], ["0.01", "Przekroczony"]]) {
+    await app.createTransaction(user, { ...manual(id, amount), categoryId });
+    assert.equal((await app.getBudget(user, month)).rows[0].status, expected);
+  }
+});
+
+test("API odrzuca same spacje w danych profilu, nazwie rachunku, kategorii i operacji", async () => {
+  const { ValidationPipe } = require("@nestjs/common");
+  const { CreateAccountDto, CreateCategoryDto, CreateTransactionDto, UpdateProfileDto } = require("../dist/dto");
+  const pipe = new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true });
+  for (const [metatype, body] of [
+    [CreateAccountDto, { name: "   ", type: "BANK", openingBalance: "0" }],
+    [CreateCategoryDto, { name: "  ", color: "#123456" }],
+    [CreateTransactionDto, { ...manual(randomUUID()), description: "  " }],
+    [UpdateProfileDto, { firstName: "  ", lastName: "Test" }],
+  ]) {
+    await assert.rejects(pipe.transform(body, { type: "body", metatype }), (err) =>
+      err.getStatus() === 400 && err.getResponse().message.some((msg) => msg.startsWith("Wpisz ")));
+  }
+});
+
+test("import bez wskazanej kategorii rozróżnia wpływ i wydatek", async () => {
+  const { app, user, id } = await setup();
+  const preview = await app.previewImport(user, "test.csv", demo);
+  const rows = ["10.00", "-10.00"].map((amount) => ({
+    date: "2026-12-01", amount, description: "Test bez kategorii",
+  }));
+  await app.commitImport(user, { ...preview, rows, accountId: id });
+  const data = await app.listTransactions(user);
+  assert.equal(data.items.find((row) => row.amount > 0).category.name, "Inne przychody");
+  assert.equal(data.items.find((row) => row.amount < 0).category.name, "Inne kategorie");
+});
+
 module.exports = { setup, manual, demo, identity };

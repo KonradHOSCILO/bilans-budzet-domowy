@@ -1,8 +1,3 @@
-enum AccountType {
-  BANK = "BANK",
-  CASH = "CASH",
-  SAVINGS = "SAVINGS",
-}
 import {
   IsArray,
   IsEnum,
@@ -16,23 +11,36 @@ import {
   ValidateNested,
   ArrayMaxSize,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
+
+enum AccountType {
+  BANK = "BANK",
+  CASH = "CASH",
+  SAVINGS = "SAVINGS",
+}
+
+function TrimText() {
+  return Transform(({ value }) => (typeof value === "string" ? value.trim() : value));
+}
 
 export class UpdateProfileDto {
+  @TrimText()
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: "Wpisz imię." })
   @MaxLength(80)
   firstName: string;
 
+  @TrimText()
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: "Wpisz nazwisko." })
   @MaxLength(100)
   lastName: string;
 }
 
 export class CreateAccountDto {
+  @TrimText()
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: "Wpisz nazwę rachunku." })
   @MaxLength(100)
   name: string;
 
@@ -49,8 +57,9 @@ export class CreateAccountDto {
 }
 
 export class CreateCategoryDto {
+  @TrimText()
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: "Wpisz nazwę kategorii." })
   @MaxLength(80)
   name: string;
 
@@ -79,8 +88,9 @@ export class CreateTransactionDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/u)
   date: string;
 
+  @TrimText()
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: "Wpisz nazwę transakcji." })
   @MaxLength(500)
   description: string;
 
@@ -116,7 +126,11 @@ export class PreviewImportDto {
 export class CommitImportRowDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/u) date: string;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/u) bookingDate?: string;
-  @IsString() @IsNotEmpty() @MaxLength(500) description: string;
+  @TrimText()
+  @IsString()
+  @IsNotEmpty({ message: "Brak nazwy operacji w pliku." })
+  @MaxLength(500)
+  description: string;
   @Matches(/^[+-]?\d+(?:\.\d{1,2})?$/u) amount: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsString() @MaxLength(100) bankCategory?: string;

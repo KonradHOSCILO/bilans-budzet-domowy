@@ -49,9 +49,11 @@ function add(ctx: Context, row: Entry) {
   changeBalance(ctx.wallet, row, 1);
   ctx.changes.push({ path: transactionPath(row.id), data: serialize(row) });
 }
-function manualFields(wallet: Wallet, dto: CreateTransactionDto | UpdateTransactionDto) {
+function transactionFields(wallet: Wallet, dto: CreateTransactionDto, original?: Entry) {
   const accountId = accountOf(wallet, dto.accountId).id;
-  const categoryId = dto.categoryId ? categoryOf(wallet, dto.categoryId).id : null;
+  const categoryId = dto.categoryId || null;
+  // Edycja notatki nie powinna usuwać dawnej kategorii z historii.
+  if (categoryId && categoryId !== original?.categoryId) categoryOf(wallet, categoryId);
   const value = cents(dto.amount);
   if (value <= 0) throw new BadRequestException("Kwota musi być dodatnia.");
   return {
@@ -245,7 +247,7 @@ export class AppService {
   createTransaction(session: Session, dto: CreateTransactionDto) {
     return this.run(session, true, (ctx) => {
       const row: Entry = {
-        ...manualFields(ctx.wallet, dto),
+        ...transactionFields(ctx.wallet, dto),
         id: randomUUID(),
         createdAt: new Date().toISOString(),
         source: "MANUAL",
@@ -259,8 +261,8 @@ export class AppService {
       const path = transactionPath(id);
       const old = await db.get<Entry>(path);
       if (!old) throw new NotFoundException("Nie znaleziono transakcji.");
-      const fields = manualFields(wallet, dto);
       const row = old.value;
+      const fields = transactionFields(wallet, dto, row);
       if (
         row.source === "IMPORT" &&
         (row.cents !== fields.cents ||

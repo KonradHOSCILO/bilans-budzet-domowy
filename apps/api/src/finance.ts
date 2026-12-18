@@ -156,7 +156,7 @@ export function budgetSummary(wallet: Wallet, month: string, limits: Limit[], en
       planned: limit.planned / 100,
       actual: actual / 100,
       difference: (limit.planned - actual) / 100,
-      status: actual <= limit.planned ? "W limicie" : "Przekroczony",
+      status: actual < limit.planned ? "W limicie" : actual === limit.planned ? "Wykorzystany" : "Przekroczony",
     };
   });
   return {

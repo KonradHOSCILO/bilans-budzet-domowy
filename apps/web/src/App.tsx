@@ -16,6 +16,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-r
 import { BudgetApp } from "./BudgetApp";
 import { useAuth } from "./AuthContext";
 import { auth } from "./firebase";
+import { validatePassword } from "./password";
 
 function Brand() {
   return (
@@ -126,18 +127,6 @@ function AuthPage({ children }: { children: ReactNode }) {
   );
 }
 
-const passwordRules = [
-  { test: (value: string) => value.length >= 12, message: "co najmniej 12 znaków" },
-  { test: (value: string) => /[a-ząćęłńóśźż]/u.test(value), message: "mała litera" },
-  { test: (value: string) => /[A-ZĄĆĘŁŃÓŚŹŻ]/u.test(value), message: "wielka litera" },
-  { test: (value: string) => /\d/u.test(value), message: "cyfra" },
-  { test: (value: string) => /[^\p{L}\p{N}\s]/u.test(value), message: "znak specjalny" },
-];
-
-function validatePassword(password: string) {
-  return passwordRules.filter((rule) => !rule.test(password)).map((rule) => rule.message);
-}
-
 function authErrorMessage(error: unknown, action: "login" | "register" | "reset") {
   const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
 
@@ -192,6 +181,10 @@ function AuthLayout({ mode }: { mode: "login" | "register" }) {
     const password = String(form.get("password") ?? "");
 
     if (isRegister) {
+      if (!String(form.get("firstName") ?? "").trim() || !String(form.get("lastName") ?? "").trim()) {
+        setFormError("Wpisz imię i nazwisko.");
+        return;
+      }
       const missingRules = validatePassword(password);
       if (missingRules.length > 0) {
         setFormError(`Hasło musi zawierać: ${missingRules.join(", ")}.`);

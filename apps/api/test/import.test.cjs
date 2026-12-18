@@ -55,3 +55,15 @@ test("wadliwa data, kwota albo cudzysłów w CSV powoduje błąd walidacji", asy
     await assert.rejects(parseBankFile("demo.csv", Buffer.from(header + row)), BadRequestException);
   }
 });
+
+test("import Erste zatrzymuje się przed zapisem niepełnego wyciągu lub obcej waluty", async () => {
+  const valid = '02-12-2026,03-12-2026,Karta,Sklep,PLN,"-11,39",PLN,ID1';
+  const truncated = "04-12-2026,05-12-2026,Karta";
+  await assert.rejects(parseBankFile("test.csv", Buffer.from(valid + "\n" + truncated)), /Niepełny/);
+  await assert.rejects(parseBankFile("test.csv", Buffer.from(valid.replaceAll("PLN", "EUR"))), /PLN/);
+  await assert.rejects(parseBankFile("test.csv", Buffer.from(valid.replace("-11,39", "0,00"))), /kwota/);
+});
+
+test("uszkodzony PDF zgłasza zrozumiały błąd zamiast błędu serwera", async () => {
+  await assert.rejects(parseBankFile("test.pdf", Buffer.from("pusty plik")), /Nie można odczytać PDF/);
+});

@@ -12,12 +12,26 @@ function normalized(s: string) {
     .trim();
 }
 
+// PDF i HTML mogą dzielić wyrazy w innych miejscach niż CSV.
+function comparable(text: string) {
+  return text.toLowerCase().normalize("NFC").replace(/\s+/gu, "");
+}
+
+function sameOperation(a: Entry, b: Entry) {
+  if (a.transactionDate !== b.transactionDate || a.cents !== b.cents) return false;
+  if (a.bankTransactionId && b.bankTransactionId) return a.bankTransactionId === b.bankTransactionId;
+  if (a.counterparty && b.counterparty && comparable(a.counterparty) !== comparable(b.counterparty))
+    return false;
+  const title = comparable(a.originalDescription);
+  return title !== "operacja" && title !== "" && title === comparable(b.originalDescription);
+}
+
 export function importRows(wallet: Wallet, dto: CommitImportDto, existing: Entry[], importId: string) {
   const counts = new Map<string, number>();
   const prepared = dto.rows.map((row): Entry => {
     const value = cents(row.amount);
-    const categoryId =
-      row.categoryId ?? wallet.categories.find((c) => c.name === "Inne kategorie" && c.isSystem)?.id;
+    const fallback = value > 0 ? "Inne przychody" : "Inne kategorie";
+    const categoryId = row.categoryId ?? wallet.categories.find((c) => c.name === fallback && c.isSystem)?.id;
     if (!categoryId) throw new BadRequestException("Nieprawidłowa kategoria.");
     categoryOf(wallet, categoryId);
     const base = [
@@ -51,25 +65,14 @@ export function importRows(wallet: Wallet, dto: CommitImportDto, existing: Entry
       createdAt: new Date().toISOString(),
     };
   });
+  // Najpierw rezerwujemy dokładne trafienia, potem porównujemy pozostałe wpisy.
+  const fingerprints = new Set(existing.map((t) => t.fingerprint).filter(Boolean));
   const incoming = new Set(prepared.map((row) => row.fingerprint));
+  const unmatched = existing.filter((t) => !t.fingerprint || !incoming.has(t.fingerprint));
   const used = new Set<string>();
   return prepared.filter((row) => {
-    const duplicate =
-      existing.find((t) => t.fingerprint === row.fingerprint) ??
-      existing.find((t) => {
-        if (
-          used.has(t.id) ||
-          incoming.has(t.fingerprint) ||
-          t.transactionDate !== row.transactionDate ||
-          t.cents !== row.cents
-        )
-          return false;
-        if (row.bankTransactionId && t.bankTransactionId)
-          return t.bankTransactionId === row.bankTransactionId;
-        const a = normalized(t.originalDescription);
-        const b = normalized(row.originalDescription);
-        return a.length >= 12 && b.length >= 12 && (a.includes(b.slice(0, 32)) || b.includes(a.slice(0, 32)));
-      });
+    if (fingerprints.has(row.fingerprint)) return false;
+    const duplicate = unmatched.find((t) => !used.has(t.id) && sameOperation(t, row));
     if (duplicate) used.add(duplicate.id);
     return !duplicate;
   });

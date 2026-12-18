@@ -83,7 +83,8 @@ export function CategoryPicker({
   const panel = useRef<HTMLDivElement>(null);
   const selected = categories.find((category) => category.id === value);
   const query = categorySearchKey(search.trim());
-  const groups = categoryRoots(categories)
+  // Przy dużym wyciągu tylko otwarty wybór kategorii potrzebuje posortowanych grup.
+  const groups = (open ? categoryRoots(categories) : [])
     .map((root) => {
       const rootMatches = categorySearchKey(root.name).includes(query);
       const children = categoryChildren(categories, root.id).filter(

@@ -39,6 +39,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { apiDownload, apiRequest } from "./api";
 import { useAuth } from "./AuthContext";
 import { auth } from "./firebase";
+import { validatePassword } from "./password";
 
 type Account = {
   id: string;
@@ -73,7 +74,7 @@ type Transaction = {
   amount: number;
   transactionDate: string;
   originalDescription: string;
-  source: "MANUAL" | "IMPORT" | "DEMO";
+  source: "MANUAL" | "IMPORT";
   addedTime: string | null;
   note: string | null;
   account: Account;
@@ -110,7 +111,7 @@ type BudgetRow = {
   planned: number;
   actual: number;
   difference: number;
-  status: "W limicie" | "Przekroczony";
+  status: "W limicie" | "Wykorzystany" | "Przekroczony";
   comment: string | null;
 };
 
@@ -133,18 +134,18 @@ const navigation = [
 ] as const;
 
 const money = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" });
-const date = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-const time = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
-const monthName = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" });
+const percent = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 });
+const timeZone = "Europe/Warsaw";
+const date = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone });
+const time = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone });
+const monthName = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone });
 
 function currentMonthValue() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  return currentDateValue().slice(0, 7);
 }
 
 function currentDateValue() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date());
 }
 
 function shiftMonth(value: string, amount: number) {
@@ -428,6 +429,7 @@ function TransactionRows({
 
 function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -441,11 +443,13 @@ function AccountsPage() {
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setError("");
     setMessage("");
     const form = event.currentTarget;
     const values = new FormData(form);
     try {
+      setSaving(true);
       await apiRequest("/accounts", {
         method: "POST",
         body: JSON.stringify({
@@ -460,6 +464,8 @@ function AccountsPage() {
       await load();
     } catch (reason) {
       setError((reason as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -522,8 +528,8 @@ function AccountsPage() {
               </label>
               {message && <p className="form-success">{message}</p>}
               {error && <p className="form-error">{error}</p>}
-              <button className="primary-button" type="submit">
-                Dodaj rachunek
+              <button className="primary-button" type="submit" disabled={saving}>
+                {saving ? "Zapisywanie..." : "Dodaj rachunek"}
               </button>
             </form>
           </section>
@@ -535,6 +541,7 @@ function AccountsPage() {
 
 function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = () =>
@@ -547,9 +554,12 @@ function CategoriesPage() {
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
+    setError("");
     const form = event.currentTarget;
     const data = new FormData(form);
     try {
+      setSaving(true);
       await apiRequest("/categories", {
         method: "POST",
         body: JSON.stringify({
@@ -562,6 +572,8 @@ function CategoriesPage() {
       await load();
     } catch (reason) {
       setError((reason as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
   async function remove(category: Category) {
@@ -665,8 +677,8 @@ function CategoriesPage() {
                 </span>
               </label>
               {error && <p className="form-error">{error}</p>}
-              <button className="primary-button" type="submit">
-                Dodaj kategorię
+              <button className="primary-button" type="submit" disabled={saving}>
+                {saving ? "Zapisywanie..." : "Dodaj kategorię"}
               </button>
             </form>
           </section>
@@ -777,7 +789,7 @@ function ImportPage() {
     };
   }, [readFile]);
   async function commit() {
-    if (!preview || !accountId) return;
+    if (busy || !preview || !accountId) return;
     setBusy(true);
     setError("");
     try {
@@ -807,18 +819,22 @@ function ImportPage() {
       setBusy(false);
     }
   }
-  const fallback = categories.find((category) => category.name === "Inne kategorie")?.id ?? "";
+  const expenseFallback = categories.find((c) => c.name === "Inne kategorie")?.id ?? "";
+  const incomeFallback = categories.find((c) => c.name === "Inne przychody")?.id ?? "";
+  const assignedCategory = (row: ImportRow) =>
+    row.categoryId || (Number(row.amount) > 0 ? incomeFallback : expenseFallback);
   const query = categorySearchKey(search.trim());
+  const amountQuery = query.replace(/\s/g, "").replace(/(?:zl|pln)$/u, "").replace(",", ".");
   const visibleRows =
     preview?.rows
       .map((row, index) => ({ row, index }))
       .filter(({ row }) => {
         if (!query) return true;
-        const assigned = categories.find((category) => category.id === (row.categoryId || fallback));
+        if (amountQuery && row.amount.includes(amountQuery)) return true;
+        const assigned = categories.find((category) => category.id === assignedCategory(row));
         return [
           row.date,
           row.description,
-          row.amount,
           row.bankCategory,
           row.counterparty,
           assigned ? categoryName(assigned) : "",
@@ -923,6 +939,7 @@ function ImportPage() {
                       <td>{row.date}</td>
                       <td>
                         <strong>{row.description}</strong>
+                        {row.counterparty && <small>{row.counterparty}</small>}
                         {row.bankCategory && <small>Bank: {row.bankCategory}</small>}
                       </td>
                       <td className={Number(row.amount) >= 0 ? "income" : ""}>
@@ -932,7 +949,7 @@ function ImportPage() {
                         <CategoryPicker
                           categories={categories}
                           label={`Kategoria operacji ${index + 1}`}
-                          value={row.categoryId || fallback}
+                          value={assignedCategory(row)}
                           onChange={(id) =>
                             setPreview((current) =>
                               current
@@ -956,7 +973,11 @@ function ImportPage() {
               )}
             </div>
             <div className="import-footer">
-              <span>Nieprzypisane operacje trafią do „Inne kategorie”.</span>
+              <span>
+                {visibleRows.length < preview.rows.length
+                  ? "Wyszukiwanie zawęża podgląd. Import obejmie wszystkie operacje z pliku."
+                  : "Przed zapisem możesz zmienić kategorię każdej operacji."}
+              </span>
               <button className="primary-button" onClick={() => void commit()} disabled={busy || !accountId}>
                 Importuj {preview.rows.length} operacji
               </button>
@@ -1046,6 +1067,8 @@ function TransactionsPage() {
   }
   async function remove(id: string) {
     if (!window.confirm("Usunąć tę ręczną transakcję?")) return;
+    setMessage("");
+    setError("");
     try {
       await apiRequest(`/transactions/${id}`, { method: "DELETE" });
       if (editing?.id === id) setEditing(null);
@@ -1101,6 +1124,7 @@ function TransactionsPage() {
                 onEdit={(transaction) => {
                   setEditing(transaction);
                   setMessage("");
+                  setError("");
                   document
                     .getElementById("transaction-form")
                     ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1194,6 +1218,9 @@ function TransactionsPage() {
                   Kategoria
                   <select name="categoryId" defaultValue={editing?.category?.id || ""}>
                     <option value="">Bez kategorii</option>
+                    {editing?.category && !categories.some((c) => c.id === editing.category?.id) && (
+                      <option value={editing.category.id}>{categoryName(editing.category)} (archiwalna)</option>
+                    )}
                     <CategoryOptions categories={categories} />
                   </select>
                 </label>
@@ -1242,10 +1269,11 @@ function BudgetPage() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthValue());
   const [data, setData] = useState<BudgetData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const budget = await apiRequest<BudgetData>(`/budgets?month=${selectedMonth}`);
@@ -1256,18 +1284,21 @@ function BudgetPage() {
     } finally {
       setLoading(false);
     }
-  };
-  useEffect(() => {
-    void load();
   }, [selectedMonth]);
+  useEffect(() => {
+    setMessage("");
+    void load();
+  }, [load]);
 
   async function saveBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setError("");
     setMessage("");
     const form = event.currentTarget;
     const values = new FormData(form);
     try {
+      setSaving(true);
       await apiRequest("/budgets", {
         method: "POST",
         body: JSON.stringify({
@@ -1282,24 +1313,35 @@ function BudgetPage() {
       await load();
     } catch (reason) {
       setError((reason as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
   async function removeBudget(id: string) {
-    if (!window.confirm("Usunąć ten limit z wybranego miesiąca?")) return;
+    if (saving || !window.confirm("Usunąć ten limit z wybranego miesiąca?")) return;
+    setMessage("");
+    setError("");
     try {
+      setSaving(true);
       await apiRequest(`/budgets/${id}`, { method: "DELETE" });
       await load();
     } catch (reason) {
       setError((reason as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
-  const selectedDate = new Date(`${selectedMonth}-01T12:00:00`);
+  const selectedDate = new Date(`${selectedMonth}-01T12:00:00Z`);
+  const current = data?.month === selectedMonth;
   return (
     <AppLayout title="Budżet">
-      <Status loading={loading} error={!data ? error : ""} />
-      {!loading && data && (
+      <Status loading={loading} error={!current ? error : ""} />
+      {!loading && !current && error && (
+        <button className="outline-button" type="button" onClick={() => void load()}>Spróbuj ponownie</button>
+      )}
+      {!loading && data && current && (
         <div className="budget-page-grid">
           <section className="panel budget-main">
             <header className="budget-header">
@@ -1309,6 +1351,7 @@ function BudgetPage() {
               </div>
               <div className="month-switcher">
                 <button
+                  disabled={saving}
                   onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
                   aria-label="Poprzedni miesiąc"
                 >
@@ -1316,6 +1359,7 @@ function BudgetPage() {
                 </button>
                 <strong>{monthName.format(selectedDate)}</strong>
                 <button
+                  disabled={saving}
                   onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
                   aria-label="Następny miesiąc"
                 >
@@ -1339,9 +1383,11 @@ function BudgetPage() {
                 <div className="inline-empty">Nie ustawiono jeszcze budżetu na ten miesiąc.</div>
               ) : (
                 data.rows.map((row) => {
-                  const percentage = row.planned > 0 ? Math.round((row.actual / row.planned) * 100) : 0;
-                  const fill = Math.min(percentage, 100);
-                  const level = percentage >= 100 ? "full" : percentage >= 80 ? "warning" : "safe";
+                  const usage = (row.actual / row.planned) * 100;
+                  const full = row.difference <= 0;
+                  const fill = Math.min(usage, 100);
+                  const level = full ? "full" : usage >= 80 ? "warning" : "safe";
+                  const percentage = percent.format(full ? usage : Math.min(usage, 99.99));
                   return (
                     <article className="budget-progress-card" key={row.id}>
                       <header>
@@ -1354,6 +1400,7 @@ function BudgetPage() {
                         </div>
                         <button
                           className="icon-danger"
+                          disabled={saving}
                           onClick={() => removeBudget(row.id)}
                           aria-label="Usuń budżet"
                         >
@@ -1371,19 +1418,20 @@ function BudgetPage() {
                         className="budget-progress-track"
                         role="progressbar"
                         aria-label={`Wykorzystanie budżetu ${categoryName(row.category)}`}
-                        aria-valuenow={percentage}
+                        aria-valuenow={fill}
+                        aria-valuetext={`${money.format(row.actual)} z ${money.format(row.planned)}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                       >
                         <i className={level} style={{ width: `${fill}%` }} />
                       </div>
                       <footer>
-                        <span className={row.difference >= 0 ? "budget-positive" : "budget-negative"}>
+                        <span className={full ? "budget-negative" : "budget-positive"}>
                           {row.difference >= 0
                             ? `Pozostało ${money.format(row.difference)}`
                             : `Przekroczono o ${money.format(Math.abs(row.difference))}`}
                         </span>
-                        <span className={`budget-status ${row.status === "Przekroczony" ? "over" : ""}`}>
+                        <span className={`budget-status ${full ? "over" : ""}`}>
                           {row.status}
                         </span>
                       </footer>
@@ -1401,7 +1449,10 @@ function BudgetPage() {
                 <input
                   value={selectedMonth}
                   type="month"
-                  onChange={(event) => setSelectedMonth(event.target.value)}
+                  disabled={saving}
+                  onChange={(event) => {
+                    if (event.target.value) setSelectedMonth(event.target.value);
+                  }}
                   required
                 />
               </label>
@@ -1424,8 +1475,8 @@ function BudgetPage() {
               </label>
               {message && <p className="form-success">{message}</p>}
               {error && <p className="form-error">{error}</p>}
-              <button className="primary-button" type="submit">
-                Zapisz budżet
+              <button className="primary-button" type="submit" disabled={saving}>
+                {saving ? "Zapisywanie..." : "Zapisz budżet"}
               </button>
             </form>
           </section>
@@ -1448,9 +1499,15 @@ function SettingsPage() {
   async function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
+    setMessage("");
+    setError("");
     const data = new FormData(event.currentTarget);
     const firstName = String(data.get("firstName") || "").trim();
     const lastName = String(data.get("lastName") || "").trim();
+    if (!firstName || !lastName) {
+      setError("Wpisz imię i nazwisko.");
+      return;
+    }
     try {
       await updateProfile(user, { displayName: `${firstName} ${lastName}`.trim() });
       const updated = await apiRequest<Profile>("/me", {
@@ -1467,6 +1524,8 @@ function SettingsPage() {
   async function changeEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
+    setMessage("");
+    setError("");
     const email = String(new FormData(event.currentTarget).get("email") || "").trim();
     try {
       await verifyBeforeUpdateEmail(user, email, { url: `${window.location.origin}/ustawienia` });
@@ -1479,6 +1538,8 @@ function SettingsPage() {
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user?.email) return;
+    setMessage("");
+    setError("");
     const form = event.currentTarget;
     const data = new FormData(form);
     const current = String(data.get("currentPassword") || "");
@@ -1488,8 +1549,9 @@ function SettingsPage() {
       setError("Nowe hasła nie są takie same.");
       return;
     }
-    if (next.length < 12) {
-      setError("Nowe hasło musi mieć co najmniej 12 znaków.");
+    const missingRules = validatePassword(next);
+    if (missingRules.length) {
+      setError(`Uzupełnij wymagania hasła: ${missingRules.join(", ")}.`);
       return;
     }
     try {
@@ -1514,11 +1576,11 @@ function SettingsPage() {
             <form className="app-form" onSubmit={saveName}>
               <label>
                 Imię
-                <input name="firstName" defaultValue={profile.firstName} required />
+                <input name="firstName" defaultValue={profile.firstName} maxLength={80} required />
               </label>
               <label>
                 Nazwisko
-                <input name="lastName" defaultValue={profile.lastName} required />
+                <input name="lastName" defaultValue={profile.lastName} maxLength={100} required />
               </label>
               <button className="primary-button" type="submit">
                 Zapisz dane
