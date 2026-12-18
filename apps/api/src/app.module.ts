@@ -3,13 +3,13 @@ import { APP_GUARD } from "@nestjs/core";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { FirebaseAuthGuard } from "./auth/firebase-auth.guard";
-import { PrismaService } from "./prisma.service";
+import { FirestoreService } from "./firestore.service";
 
 @Module({
   controllers: [AppController],
   providers: [
     AppService,
-    PrismaService,
+    FirestoreService,
     {
       provide: APP_GUARD,
       useClass: FirebaseAuthGuard,

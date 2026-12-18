@@ -1,166 +1,185 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { BadRequestException, NotFoundException } = require("@nestjs/common");
-const { Prisma } = require("@prisma/client");
-const { AppService } = require("../dist/app.service.js");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { AppService } = require("../dist/app.service");
+const { VersionConflict, FirestoreService } = require("../dist/firestore.service");
+const { cents, localDate } = require("../dist/finance");
 
-function serviceWith(prisma) {
-  const service = new AppService(prisma);
-  service.ensureUser = async () => ({ id: "user-1" });
-  return service;
+const demo = readFileSync(join(__dirname, "../../../examples/mbank-demo.csv")).toString("base64");
+const identity = (id = randomUUID()) => ({
+  uid: id,
+  name: "Anna Testowa",
+  email: "test@example.invalid",
+  email_verified: true,
+});
+const manual = (accountId, amount = "13.15") => ({
+  accountId,
+  amount,
+  description: "Test",
+  direction: "EXPENSE",
+  date: "2026-12-01",
+});
+
+// Zamiennik pamięci do testów bez sieci, z kontrolą wersji tak jak przy zapisie w Firestore.
+class Memory {
+  docs = new Map();
+  forUser({ uid }) {
+    const key = (path) => uid + "/" + path;
+    return {
+      get: async (path) => structuredClone(this.docs.get(key(path)) || null),
+      transactions: async ({ from, until, limit, offset = 0 } = {}) =>
+        Array.from(this.docs)
+          .filter(([k]) => k.startsWith(key("transactions/")))
+          .map(([, row]) => structuredClone(row.value))
+          .filter((t) => (!from || t.sortKey >= from) && (!until || t.sortKey < until))
+          .sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+          .slice(offset, limit == null ? undefined : offset + limit),
+      commit: async (changes) => {
+        for (const c of changes)
+          if (this.docs.get(key(c.path))?.version !== c.version) throw new VersionConflict();
+        for (const c of changes) {
+          if (c.data) this.docs.set(key(c.path), { version: randomUUID(), value: structuredClone(c.data) });
+          else this.docs.delete(key(c.path));
+        }
+      },
+    };
+  }
 }
 
-test("dodanie wydatku tworzy jeden wpis z podaną datą i ujemną kwotą", async () => {
-  const writes = [];
-  const service = serviceWith({
-    account: { findFirst: async () => ({ id: "a1", currency: "PLN" }) },
-    transaction: {
-      create: async ({ data }) => {
-        writes.push(data);
-        return { ...data, id: "t1", createdAt: new Date() };
-      },
-    },
-  });
-  const result = await service.createTransaction({}, {
-    accountId: "a1",
-    direction: "EXPENSE",
-    amount: "12.35",
-    date: "2026-01-31",
-    description: "Bilet",
-  });
-  assert.equal(writes.length, 1);
-  assert.equal(result.source, "MANUAL");
-  assert.equal(result.amount, -12.35);
-  assert.equal(result.transactionDate.toISOString().slice(0, 10), "2026-01-31");
+async function setup(store = new Memory(), user = identity()) {
+  const app = new AppService(store);
+  const a = await app.createAccount(user, { name: "Test", type: "BANK", openingBalance: "0" });
+  return { app, user, id: a.id, store };
+}
+
+test("profil, domyślne kategorie i odrębne konta", async () => {
+  const { app, user, id } = await setup();
+  const other = identity();
+  assert.equal((await app.listAccounts(other)).length, 0);
+  await assert.rejects(app.createTransaction(other, manual(id)), /rachunku/);
+  const profile = await app.updateProfile(user, { firstName: "Ala", lastName: "Test" });
+  assert.equal(profile.firstName, "Ala");
+  assert.equal((await app.ensureUser(user)).firstName, "Ala");
+  const groups = await app.listCategories(user);
+  await assert.rejects(app.deleteCategory(user, groups[0].id), /bazowej/);
+  const c = await app.createCategory(user, { name: "Moja kategoria", color: "#123456" });
+  await app.deleteCategory(user, c.id);
+  assert.equal((await app.listCategories(user)).length, groups.length);
 });
 
-test("historia stronicuje wyłącznie transakcje użytkownika", async () => {
-  let query;
-  const service = serviceWith({
-    transaction: {
-      count: async ({ where }) => {
-        assert.equal(where.account.userId, "user-1");
-        return 45;
-      },
-      findMany: async (options) => {
-        query = options;
-        return [];
-      },
-    },
+test("dwa identyczne zakupy pozostają, a ponowne importy nie tworzą kopii", async () => {
+  const { app, user, id } = await setup();
+  const data = await app.previewImport(user, "demo.csv", demo);
+  const original = { ...data, accountId: id };
+  assert.equal((await app.listTransactions(user)).total, 0);
+  assert.equal((await app.commitImport(user, original)).imported, 21);
+  assert.equal((await app.commitImport(user, original)).alreadyImported, true);
+  const overlap = await app.commitImport(user, {
+    ...original,
+    fileHash: "2".repeat(64),
+    rows: data.rows.slice(3, 5),
   });
-  const result = await service.listTransactions({}, "2");
+  assert.equal(overlap.duplicates, 2);
+  assert.equal((await app.listTransactions(user, "2")).items.length, 1);
+  assert.equal((await app.listTransactions(user, "1")).items.length, 20);
+  assert.equal((await app.dashboard(user)).balance, 2979.1);
+});
+
+test("budżet grupy i podkategorii, aktualizacja oraz usunięcie limitu", async () => {
+  const { app, user, id } = await setup();
+  await app.commitImport(user, { ...(await app.previewImport(user, "demo.csv", demo)), accountId: id });
+  const categories = await app.listCategories(user);
+  const limit = {
+    month: "2026-12",
+    categoryId: categories.find((c) => c.name === "Żywność").id,
+    plannedAmount: "200",
+  };
+  const first = await app.upsertBudget(user, limit);
+  const budget = await app.getBudget(user, limit.month);
+  assert.equal(budget.rows[0].actual, 203.5);
+  assert.equal(budget.rows[0].difference, -3.5);
+  await app.upsertBudget(user, { ...limit, plannedAmount: "210" });
+  await app.upsertBudget(user, { ...limit, categoryId: categories.find((c) => c.name === "Spożywcze").id });
+  assert.equal((await app.getBudget(user, limit.month)).budgetedExpenses, 203.5);
+  await app.deleteBudget(user, first.id);
+  assert.equal((await app.getBudget(user, limit.month)).rows.length, 1);
+});
+
+test("edycja i usunięcie wpisu ręcznego przelicza saldo i chroni właściciela", async () => {
+  const { app, user, id } = await setup();
+  const t = await app.createTransaction(user, manual(id));
+  await assert.rejects(app.updateTransaction(identity(), t.id, manual(id)), /transakcji/);
+  await assert.rejects(app.deleteTransaction(identity(), t.id), /transakcji/);
+  const result = await app.updateTransaction(user, t.id, manual(id, "25.39"));
+  assert.equal(result.source, "MANUAL");
+  assert.equal((await app.listAccounts(user))[0].currentBalance, -25.39);
+  await app.deleteTransaction(user, t.id);
+  assert.equal((await app.dashboard(user)).balance, 0);
+});
+
+test("po imporcie blokuje zmianę kwoty, daty i usunięcie, zachowuje poprawkę nazwy", async () => {
+  const { app, user, id } = await setup();
+  const data = await app.previewImport(user, "demo.csv", demo);
+  await app.commitImport(user, { ...data, rows: data.rows.slice(1, 2), accountId: id });
+  const row = (await app.listTransactions(user)).items[0];
+  assert.equal(row.addedTime, null);
+  await assert.rejects(app.updateTransaction(user, row.id, manual(id)), /kwoty/);
+  await assert.rejects(app.deleteTransaction(user, row.id), /transakcji/);
+  const updated = await app.updateTransaction(user, row.id, manual(id, "1800.00"));
+  assert.equal(updated.originalDescription, "Test");
+  assert.equal(updated.source, "IMPORT");
+});
+
+test("eksport chroni pola tekstowe przed formułami arkusza", async () => {
+  const { app, user, id } = await setup();
+  await app.createTransaction(user, { ...manual(id), description: "=2+2", note: "@SUM(1)" });
+  const text = await app.exportTransactions(user);
+  assert.ok(text.startsWith("\uFEFF"));
+  assert.ok(text.includes("'=2+2") && text.includes("'@SUM(1)") && text.includes("-13,15"));
+  assert.ok(!(await app.exportTransactions(identity())).includes("=2+2"));
+});
+
+test("data warszawska i dokładne kwoty w groszach", () => {
+  assert.equal(localDate(new Date("2026-11-30T23:15:00Z")), "2026-12-01");
+  assert.equal(cents("0.29") + cents("0.01"), 30);
+});
+
+test("zapis tworzy jeden wpis, a odczyty i eksport pozostawiają saldo i historię bez zmian", async () => {
+  const { app, user, id, store } = await setup();
+  const entry = await app.createTransaction(user, { ...manual(id), date: "2020-01-31" });
+  assert.equal(entry.amount, -13.15);
+  assert.equal(entry.source, "MANUAL");
+  assert.equal(entry.transactionDate, "2020-01-31");
+  const saved = structuredClone(store.docs);
+  const [accounts, dashboard, history] = await Promise.all([
+    app.listAccounts(user),
+    app.dashboard(user),
+    app.listTransactions(user),
+    app.getBudget(user, "2020-01"),
+    app.exportTransactions(user),
+  ]);
+  assert.equal(accounts[0].currentBalance, -13.15);
+  assert.equal(dashboard.balance, -13.15);
+  assert.equal(history.total, 1);
+  assert.equal(history.items[0].id, entry.id);
+  assert.deepEqual(store.docs, saved);
+});
+
+test("Erste bez kategorii banku, cztery operacje i saldo 3100 zł", async () => {
+  const { app, user, id } = await setup();
+  const file = readFileSync(join(__dirname, "../../../examples/erste-demo.csv"));
+  const data = await app.previewImport(user, "erste-demo.csv", file.toString("base64"));
+  assert.equal(data.sourceBank, "ERSTE");
+  const categories = await app.listCategories(user);
   assert.deepEqual(
-    { page: result.page, total: result.total, totalPages: result.totalPages },
-    { page: 2, total: 45, totalPages: 3 },
+    data.rows.map((row) => categories.find((category) => category.id === row.categoryId)?.name),
+    ["Pensja", "Spożywcze", "Subskrypcje", "Inne kategorie"],
   );
-  assert.equal(query.skip, 20);
-  assert.equal(query.take, 20);
-  assert.equal(query.where.account.userId, "user-1");
+  const result = await app.commitImport(user, { ...data, accountId: id });
+  assert.equal(result.imported, 4);
+  assert.equal((await app.dashboard(user)).balance, 3100);
 });
 
-test("nie pozwala edytować transakcji innego użytkownika", async () => {
-  let updated = false;
-  const service = serviceWith({
-    transaction: {
-      findFirst: async ({ where }) => {
-        assert.equal(where.account.userId, "user-1");
-        return null;
-      },
-      update: async () => {
-        updated = true;
-      },
-    },
-  });
-  await assert.rejects(service.updateTransaction({}, "foreign", {}), NotFoundException);
-  assert.equal(updated, false);
-});
-
-test("importowana transakcja zachowuje kwotę potrzebną do wykrywania duplikatów", async () => {
-  let updated = false;
-  const service = serviceWith({
-    transaction: {
-      findFirst: async () => ({
-        id: "t1",
-        source: "IMPORT",
-        accountId: "a1",
-        amount: new Prisma.Decimal("10"),
-        transactionDate: new Date("2026-11-11T00:00:00Z"),
-      }),
-      update: async () => {
-        updated = true;
-      },
-    },
-    account: { findFirst: async () => ({ id: "a1", currency: "PLN" }) },
-  });
-  const dto = {
-    accountId: "a1",
-    direction: "EXPENSE",
-    amount: "11.00",
-    date: "2026-11-11",
-    description: "Zakup",
-  };
-  await assert.rejects(service.updateTransaction({}, "t1", dto), BadRequestException);
-  assert.equal(updated, false);
-});
-
-test("edycja ręcznej transakcji zapisuje nowe pola bez zmiany jej źródła", async () => {
-  let saved;
-  const service = serviceWith({
-    transaction: {
-      findFirst: async () => ({ id: "t1", source: "MANUAL" }),
-      update: async (options) => {
-        saved = options;
-        return {
-          ...options.data,
-          amount: options.data.amount,
-          source: "MANUAL",
-          createdAt: new Date("2026-11-11T10:00:00Z"),
-        };
-      },
-    },
-    account: { findFirst: async () => ({ id: "a1", currency: "PLN" }) },
-  });
-  const dto = {
-    accountId: "a1",
-    direction: "EXPENSE",
-    amount: "14.50",
-    date: "2026-11-10",
-    description: "Nowa nazwa",
-    note: "Notatka",
-  };
-  const result = await service.updateTransaction({}, "t1", dto);
-  assert.equal(saved.data.amount.toString(), "-14.5");
-  assert.equal(saved.data.originalDescription, "Nowa nazwa");
-  assert.equal(saved.data.categoryEdited, true);
-  assert.equal(result.source, "MANUAL");
-});
-
-test("eksport CSV obejmuje dane użytkownika i neutralizuje formuły arkusza", async () => {
-  let where;
-  const service = serviceWith({
-    transaction: {
-      findMany: async (options) => {
-        where = options.where;
-        return [
-          {
-            transactionDate: new Date("2026-11-11T00:00:00Z"),
-            createdAt: new Date("2026-11-11T10:00:00Z"),
-            source: "MANUAL",
-            account: { name: "Rachunek" },
-            amount: new Prisma.Decimal("-12.50"),
-            currency: "PLN",
-            originalDescription: "=2+2",
-            category: null,
-            note: "@SUM(1)",
-          },
-        ];
-      },
-    },
-  });
-  const csv = await service.exportTransactions({});
-  assert.equal(where.account.userId, "user-1");
-  assert.ok(csv.startsWith("\uFEFF"));
-  assert.match(csv, /"'=2\+2"/u);
-  assert.match(csv, /"'@SUM\(1\)"/u);
-  assert.match(csv, /"-12,50"/u);
-});
+module.exports = { setup, manual, demo, identity };

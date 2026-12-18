@@ -1,5 +1,7 @@
 # Rejestracja i logowanie
 
+> Materiał archiwalny z wcześniejszego etapu projektu. Aktualną wersję opisują [README](../README.md) i [model danych w Firestore](Firestore.md).
+
 Aktualizacja: 2026-09-28.
 
 ## Zakres pierwszej wersji

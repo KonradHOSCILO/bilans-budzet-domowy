@@ -1,5 +1,7 @@
 # Plan projektu — aplikacja do zarządzania budżetem domowym
 
+> Materiał archiwalny z wcześniejszego etapu projektu. Aktualną wersję opisują [README](../README.md) i [model danych w Firestore](Firestore.md).
+
 Status: dopasowany do bieżących ustaleń. Termin realizacji: około 2 miesięcy. Aktualizacja: 2026-09-27.
 
 ## 1. Cel i kontekst pracy inżynierskiej

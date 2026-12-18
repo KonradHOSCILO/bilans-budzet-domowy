@@ -1,0 +1,21 @@
+Bilans | Wymagania do uruchomienia
+
+1. Node.js z npm. Sprawdzono na Node.js 22.16.0. Wymagana wersja co najmniej 22.12.0.
+   Instalator dla Windows można pobrać z https://nodejs.org/
+2. Dostęp do internetu i przeglądarka internetowa.
+3. Wolny port 8080 i adres e-mail do założenia zwykłego konta w aplikacji.
+
+Po sklonowaniu repozytorium przygotuj apps/web/.env.local zgodnie z README.md.
+Otwórz terminal w katalogu głównym projektu, obok pliku package.json.
+Wykonaj po kolei trzy polecenia, czekając na zakończenie każdego z dwóch pierwszych.
+
+npm ci
+npm run build
+npm start
+
+Otwórz http://localhost:8080 i zostaw terminal uruchomiony.
+Na Windows, jeśli PowerShell blokuje npm.ps1, użyj npm.cmd zamiast npm.
+
+Wszystkie biblioteki obu części projektu instaluje npm ci. Ich listy są w plikach
+package.json, a dokładne wersje w package-lock.json. To projekt TypeScript.
+Nie wymaga Pythona, pip, lokalnego serwera bazy ani narzędzi Google Cloud.

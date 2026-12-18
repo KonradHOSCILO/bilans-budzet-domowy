@@ -1,5 +1,7 @@
 # Ustalenia do części pisemnej
 
+> Materiał archiwalny z wcześniejszego etapu projektu. Aktualną wersję opisują [README](../README.md) i [model danych w Firestore](Firestore.md).
+
 Dokument stanowi krótką propozycję do przesłania autorowi części pisemnej. Po akceptacji będzie punktem odniesienia dla implementacji i rozdziału analityczno-projektowego.
 
 ## Temat

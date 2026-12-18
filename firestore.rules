@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Dostęp tylko do własnego profilu, po potwierdzeniu adresu e-mail.
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['profile','categories','accounts','count'])
+        && request.resource.data.profile.id == uid
+        && request.resource.data.profile.email == request.auth.token.email
+        && request.resource.data.categories is list
+        && request.resource.data.accounts is list
+        && request.resource.data.count is int && request.resource.data.count >= 0;
+      match /transactions/{id} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid)
+          && request.resource.data.id == id
+          && request.resource.data.cents is int && request.resource.data.cents != 0
+          && request.resource.data.transactionDate is string
+          && request.resource.data.sortKey is string
+          && request.resource.data.accountId is string
+          && request.resource.data.source in ['MANUAL', 'IMPORT']
+          && (resource == null || (
+              resource.data.source == request.resource.data.source &&
+              (resource.data.source == 'MANUAL' ||
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['categoryId','originalDescription','note']))));
+        allow delete: if owner(uid) && resource.data.source == 'MANUAL';
+      }
+      match /months/{month} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && month.matches('[0-9]{4}-(0[1-9]|1[0-2])')
+          && request.resource.data.keys().hasOnly(['limits']) && request.resource.data.limits is list;
+      }
+      match /imports/{id} {
+        allow get: if owner(uid);
+        allow create: if owner(uid) && request.resource.data.fileHash is string
+          && request.resource.data.accountId is string && request.resource.data.imported is int;
+      }
+    }
+  }
+}

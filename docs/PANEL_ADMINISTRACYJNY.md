@@ -1,5 +1,7 @@
 # Dostęp do Firebase i bazy danych
 
+> Materiał archiwalny z wcześniejszego etapu projektu. Aktualną wersję opisują [README](../README.md) i [model danych w Firestore](Firestore.md).
+
 Aktualizacja: 2026-09-27.
 
 ## Firebase Authentication

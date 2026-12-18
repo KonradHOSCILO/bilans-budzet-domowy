@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query } from "@nestjs/common";
-import { DecodedIdToken } from "firebase-admin/auth";
+import { Session } from "./firestore.service";
 import { AppService } from "./app.service";
 import { CurrentUser } from "./auth/current-user.decorator";
 import { Public } from "./auth/public.decorator";
@@ -25,52 +25,52 @@ export class AppController {
   }
 
   @Get("me")
-  me(@CurrentUser() token: DecodedIdToken) {
+  me(@CurrentUser() token: Session) {
     return this.service.ensureUser(token);
   }
 
   @Patch("me")
-  updateMe(@CurrentUser() token: DecodedIdToken, @Body() dto: UpdateProfileDto) {
+  updateMe(@CurrentUser() token: Session, @Body() dto: UpdateProfileDto) {
     return this.service.updateProfile(token, dto);
   }
 
   @Get("accounts")
-  accounts(@CurrentUser() token: DecodedIdToken) {
+  accounts(@CurrentUser() token: Session) {
     return this.service.listAccounts(token);
   }
 
   @Post("accounts")
-  createAccount(@CurrentUser() token: DecodedIdToken, @Body() dto: CreateAccountDto) {
+  createAccount(@CurrentUser() token: Session, @Body() dto: CreateAccountDto) {
     return this.service.createAccount(token, dto);
   }
 
   @Get("categories")
-  categories(@CurrentUser() token: DecodedIdToken) {
+  categories(@CurrentUser() token: Session) {
     return this.service.listCategories(token);
   }
 
   @Post("categories")
-  createCategory(@CurrentUser() token: DecodedIdToken, @Body() dto: CreateCategoryDto) {
+  createCategory(@CurrentUser() token: Session, @Body() dto: CreateCategoryDto) {
     return this.service.createCategory(token, dto);
   }
 
   @Delete("categories/:id")
-  deleteCategory(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
+  deleteCategory(@CurrentUser() token: Session, @Param("id") id: string) {
     return this.service.deleteCategory(token, id);
   }
 
   @Post("imports/preview")
-  previewImport(@CurrentUser() token: DecodedIdToken, @Body() dto: PreviewImportDto) {
+  previewImport(@CurrentUser() token: Session, @Body() dto: PreviewImportDto) {
     return this.service.previewImport(token, dto.fileName, dto.contentBase64);
   }
 
   @Post("imports/commit")
-  commitImport(@CurrentUser() token: DecodedIdToken, @Body() dto: CommitImportDto) {
+  commitImport(@CurrentUser() token: Session, @Body() dto: CommitImportDto) {
     return this.service.commitImport(token, dto);
   }
 
   @Get("transactions")
-  transactions(@CurrentUser() token: DecodedIdToken, @Query("page") page?: string) {
+  transactions(@CurrentUser() token: Session, @Query("page") page?: string) {
     return this.service.listTransactions(token, page);
   }
 
@@ -78,18 +78,18 @@ export class AppController {
   @Header("Content-Type", "text/csv; charset=utf-8")
   @Header("Content-Disposition", 'attachment; filename="transakcje.csv"')
   @Header("Cache-Control", "private, no-store")
-  exportTransactions(@CurrentUser() token: DecodedIdToken) {
+  exportTransactions(@CurrentUser() token: Session) {
     return this.service.exportTransactions(token);
   }
 
   @Post("transactions")
-  createTransaction(@CurrentUser() token: DecodedIdToken, @Body() dto: CreateTransactionDto) {
+  createTransaction(@CurrentUser() token: Session, @Body() dto: CreateTransactionDto) {
     return this.service.createTransaction(token, dto);
   }
 
   @Patch("transactions/:id")
   updateTransaction(
-    @CurrentUser() token: DecodedIdToken,
+    @CurrentUser() token: Session,
     @Param("id") id: string,
     @Body() dto: UpdateTransactionDto,
   ) {
@@ -97,27 +97,27 @@ export class AppController {
   }
 
   @Delete("transactions/:id")
-  deleteTransaction(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
+  deleteTransaction(@CurrentUser() token: Session, @Param("id") id: string) {
     return this.service.deleteTransaction(token, id);
   }
 
   @Get("budgets")
-  budget(@CurrentUser() token: DecodedIdToken, @Query("month") month: string) {
+  budget(@CurrentUser() token: Session, @Query("month") month: string) {
     return this.service.getBudget(token, month);
   }
 
   @Post("budgets")
-  upsertBudget(@CurrentUser() token: DecodedIdToken, @Body() dto: UpsertBudgetDto) {
+  upsertBudget(@CurrentUser() token: Session, @Body() dto: UpsertBudgetDto) {
     return this.service.upsertBudget(token, dto);
   }
 
   @Delete("budgets/:id")
-  deleteBudget(@CurrentUser() token: DecodedIdToken, @Param("id") id: string) {
+  deleteBudget(@CurrentUser() token: Session, @Param("id") id: string) {
     return this.service.deleteBudget(token, id);
   }
 
   @Get("dashboard")
-  dashboard(@CurrentUser() token: DecodedIdToken) {
+  dashboard(@CurrentUser() token: Session) {
     return this.service.dashboard(token);
   }
 }

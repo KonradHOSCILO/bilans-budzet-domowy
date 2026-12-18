@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { load } from "cheerio";
+import { DomUtils, parseDocument } from "htmlparser2";
 import pdfParse = require("pdf-parse");
 
 export type ParsedRow = {
@@ -106,21 +106,18 @@ function ersteCsv(text: string): ParsedRow[] {
 }
 
 function mbankHtml(text: string): ParsedRow[] {
-  const $ = load(text);
-  const table = $("table")
-    .filter(
-      (_, element) => $(element).text().includes("Data operacji") && $(element).text().includes("Kategoria"),
-    )
-    .last();
-  if (!table.length) throw new BadRequestException("Nie znaleziono tabeli operacji mBank.");
-  return table
-    .find("tr")
-    .toArray()
+  // Potrzebujemy tylko tekstu komórek, bez uruchamiania skryptów i otwierania linków.
+  const document = parseDocument(text);
+  const tables = DomUtils.findAll((element) => element.name === "table", document.children);
+  const table = tables.reverse().find((element) => {
+    const header = DomUtils.textContent(element);
+    return header.includes("Data operacji") && header.includes("Kategoria");
+  });
+  if (!table) throw new BadRequestException("Nie znaleziono tabeli operacji mBank.");
+  return DomUtils.findAll((element) => element.name === "tr", table.children)
     .map((tr) =>
-      $(tr)
-        .find("td,th")
-        .toArray()
-        .map((cell) => $(cell).text().replace(/\s+/gu, " ").trim()),
+      DomUtils.findAll((element) => element.name === "td" || element.name === "th", tr.children)
+        .map((cell) => DomUtils.textContent(cell).replace(/\s+/gu, " ").trim()),
     )
     .filter((r) => r.length >= 5 && /^\d{4}-\d{2}-\d{2}$/u.test(r[0]))
     .map((r) => ({

@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { BadRequestException } = require("@nestjs/common");
 const { parseBankFile, readMbankAmount } = require("../dist/import-parser.js");
-const { AppService } = require("../dist/app.service.js");
+
 const { categoryGroups, suggestedCategory } = require("../dist/categories.js");
 
 const demo = readFileSync(join(__dirname, "../../../examples/mbank-demo.csv"));
@@ -54,29 +54,4 @@ test("wadliwa data, kwota albo cudzysłów w CSV powoduje błąd walidacji", asy
   for (const row of ["2026-13-01;Test;;;1", "2026-12-01;Test;;", '2026-12-01;"Test;;;1']) {
     await assert.rejects(parseBankFile("demo.csv", Buffer.from(header + row)), BadRequestException);
   }
-});
-
-test("dwa identyczne zakupy w jednym pliku pozostają, kolejny wyciąg ich nie powiela", async () => {
-  const saved = [];
-  const database = {
-    account: { findFirst: async () => ({ id: "konto" }) },
-    category: { findMany: async () => categories },
-    importJob: { findUnique: async () => null, create: async () => ({ id: "job" }), update: async () => {} },
-    importRow: { create: async () => ({ id: "row" }), update: async () => {} },
-    transaction: {
-      findMany: async () => saved.slice(),
-      create: async ({ data }) => saved.push({ ...data, id: String(saved.length) }),
-    },
-    $transaction: async (run) => run(database),
-  };
-  const service = new AppService(database);
-  service.ensureUser = async () => ({ id: "test" });
-  const { rows } = await parseBankFile("demo.csv", demo);
-  const dto = { accountId: "konto", rows: rows.slice(3, 5), fileHash: "1" };
-  assert.equal((await service.commitImport({}, dto)).imported, 2);
-  assert.notEqual(saved[0].fingerprint, saved[1].fingerprint);
-  const next = await service.commitImport({}, { ...dto, fileHash: "2", rows: rows.slice(3, 6) });
-  assert.equal(next.duplicates, 2);
-  assert.equal(next.imported, 1);
-  assert.equal(saved.length, 3);
 });

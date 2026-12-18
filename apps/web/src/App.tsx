@@ -369,6 +369,7 @@ function VerifyEmail() {
     setMessage("");
     try {
       await reload(user);
+      await user.getIdToken(true);
       if (auth.currentUser?.emailVerified) {
         navigate("/dashboard", { replace: true });
       } else {

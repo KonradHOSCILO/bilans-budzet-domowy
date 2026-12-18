@@ -380,3 +380,10 @@ Automatyczne kopie zapasowe pozostają wyłączone, aby nie zwiększać kosztu p
 - migracja Cloud SQL została zastosowana bez błędów;
 - rewizja Cloud Run obsługuje 100% ruchu;
 - publiczny endpoint `/api/health` zwraca `ok`, a Firebase Hosting odpowiada kodem 200.
+
+## 2026-12-18. Wersja lokalna z Firestore
+
+- NestJS udostępnia interfejs i API na tym samym porcie komputera.
+- Firebase Authentication obsługuje konta. Cloud Firestore przechowuje budżety, rachunki, kategorie, transakcje i informacje o imporcie. [Opis dokumentów i kontroli dostępu](Firestore.md).
+- Zapis formularza tworzy pojedynczą transakcję. Historia, pulpit i budżet odczytują istniejące operacje.
+- W emulatorach sprawdzono izolację dwóch kont, zapis i edycję, import, podział historii na strony i obliczanie salda. Test w przeglądarce potwierdził jeden zapis po wysłaniu formularza oraz niezmienione saldo po odświeżeniu.

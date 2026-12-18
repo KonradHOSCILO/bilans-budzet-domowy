@@ -1,0 +1,5 @@
+Data operacji,Data księgowania,Tytuł,Kontrahent,Waluta,Kwota,Waluta rachunku,Identyfikator
+14-12-2026,14-12-2026,Wynagrodzenie,Przykładowa firma,PLN,"3200,00",PLN,DEMO-E1
+15-12-2026,16-12-2026,Zakupy,Żabka,PLN,"-42,50",PLN,DEMO-E2
+16-12-2026,16-12-2026,Opłata miesięczna,Spotify,PLN,"-29,99",PLN,DEMO-E3
+17-12-2026,17-12-2026,Prezent,Sklep A,PLN,"-27,51",PLN,DEMO-E4

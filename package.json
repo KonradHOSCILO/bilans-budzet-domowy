@@ -1,44 +1,25 @@
 {
-  "name": "budzet-domowy",
+  "name": "bilans-firestore",
   "version": "0.1.0",
   "private": true,
   "description": "Aplikacja webowa do zarządzania budżetem domowym.",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   },
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
+    "start": "node scripts/start-local.cjs",
     "start:local": "node scripts/start-local.cjs",
-    "dev:web": "npm --workspace @budzet-domowy/web run dev",
-    "dev:api": "npm --workspace @budzet-domowy/api run start:dev",
     "build:web": "npm --workspace @budzet-domowy/web run build",
-    "build:api": "npm run db:generate && npm --workspace @budzet-domowy/api run build",
+    "build:api": "npm --workspace @budzet-domowy/api run build",
     "build": "npm run build:api && npm run build:web",
-    "test:transactions": "npm run build:api && node --test apps/api/test/*.test.cjs",
-    "test": "npm run test:transactions",
-    "db:setup": "powershell -ExecutionPolicy Bypass -File scripts/postgres-setup.ps1",
-    "db:start": "powershell -ExecutionPolicy Bypass -File scripts/postgres-start.ps1",
-    "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/postgres-stop.ps1",
-    "db:check": "node scripts/postgres-check.cjs",
-    "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
-    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
-    "db:format": "prisma format --schema apps/api/prisma/schema.prisma",
-    "db:validate": "prisma validate --schema apps/api/prisma/schema.prisma",
-    "db:studio": "prisma studio --schema apps/api/prisma/schema.prisma",
-    "firebase:projects": "firebase projects:list"
-  },
-  "devDependencies": {
-    "dotenv": "^17.2.2",
-    "prisma": "^6.12.0"
-  },
-  "dependencies": {
-    "@grpc/grpc-js": "1.14.5",
-    "@prisma/client": "^6.12.0",
-    "uuid": "11.1.1"
+    "test": "npm run build:api && node --test apps/api/test/*.test.cjs"
   },
   "overrides": {
+    "@google-cloud/firestore": "9.4.1",
+    "terser": "5.51.4",
     "@grpc/grpc-js": "1.14.5",
     "uuid": "11.1.1"
   }

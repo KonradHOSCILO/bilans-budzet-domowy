@@ -1,4 +1,8 @@
-import { AccountType } from "@prisma/client";
+enum AccountType {
+  BANK = "BANK",
+  CASH = "CASH",
+  SAVINGS = "SAVINGS",
+}
 import {
   IsArray,
   IsEnum,

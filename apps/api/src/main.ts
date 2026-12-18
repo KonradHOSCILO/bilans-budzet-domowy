@@ -28,7 +28,7 @@ async function bootstrap() {
       next();
     });
   }
-  const host = process.env.K_SERVICE && process.env.BILANS_LOCAL !== "1" ? "0.0.0.0" : "127.0.0.1";
+  const host = "127.0.0.1";
   await app.listen(Number(process.env.PORT ?? 8080), host);
 }
 
